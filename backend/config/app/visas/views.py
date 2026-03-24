@@ -1,16 +1,16 @@
 import logging
-from decimal import Decimal, InvalidOperation
-
-from django.conf import settings
+from app.core.mixins import APIResponseMixin, UserFilteredQuerysetMixin
+from app.core.permissions import UserTypePermission
+from app.core.utils import to_decimal
+from app.core.pagination import DefaultPagination
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction, models
 from django.utils.decorators import method_decorator
 from rest_framework import status, viewsets, filters
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
-from app.core.pagination import DefaultPagination
-from rest_framework.response import Response
 from rest_framework.views import APIView
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
@@ -39,32 +39,12 @@ from app.visas.services.validation_service import validate_application
 logger = logging.getLogger(__name__)
 
 
-def _to_decimal(value):
-    try:
-        return Decimal(str(value))
-    except (InvalidOperation, TypeError, ValueError):
-        return None
-
-
-class VisaApplicationViewSet(viewsets.ModelViewSet):
-    queryset = VisaApplication.objects.all()
+class VisaApplicationViewSet(APIResponseMixin, UserFilteredQuerysetMixin, viewsets.ModelViewSet):
+    queryset = VisaApplication.objects.select_related("user", "visa_type", "booking").prefetch_related("documents").all()
     serializer_class = VisaApplicationSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, UserTypePermission(['admin', 'agent'])]
 
-    def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return VisaApplication.objects.none()
-        user = self.request.user
-        base_queryset = VisaApplication.objects.select_related(
-            "user", "visa_type", "booking"
-        ).prefetch_related("documents")
-        if getattr(user, "user_type", None) in {"admin", "agent"}:
-            base_queryset = base_queryset.select_related("agent")
-        if getattr(user, "user_type", None) == "admin":
-            return base_queryset
-        if getattr(user, "user_type", None) == "agent":
-            return base_queryset.filter(models.Q(user=user) | models.Q(agent=user))
-        return base_queryset.filter(user=user)
+# get_queryset handled by UserFilteredQuerysetMixin (customize if needed)
 
     def _is_admin(self, user):
         return getattr(user, "user_type", None) == "admin"
@@ -112,12 +92,12 @@ class VisaApplicationViewSet(viewsets.ModelViewSet):
             try:
                 target_user = self._resolve_target_user(request.data) or user
             except ValidationError as exc:
-                return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+                return self.error_response(exc)
         elif self._is_admin(user):
             try:
                 resolved_user = self._resolve_target_user(request.data)
             except ValidationError as exc:
-                return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+                return self.error_response(exc)
             if resolved_user:
                 target_user = resolved_user
         else:

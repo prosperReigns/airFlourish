@@ -19,10 +19,14 @@ from .permissions import IsAdminUserType
 from .serializers import HotelReservationSerializer, HotelSerializer
 from rest_framework.permissions import IsAuthenticated
 from drf_yasg import openapi
-from app.services.helper_function import _convert_amount, _get_user_currency, _quantize_amount, _to_decimal
-from app.hotels.helper_function import _calculate_hotel_total, _load_hotel_and_dates
+from app.core.utils import to_decimal
 from app.core.pagination import DefaultPagination
 from app.security.throttles import HotelSearchThrottle
+from app.core.mixins import APIResponseMixin, ExceptionHandlerMixin, UserFilteredQuerysetMixin
+from app.core.permissions import UserTypePermission
+from .permissions import IsAdminUserType
+from app.services.helper_function import _convert_amount, _get_user_currency, _to_decimal, _quantize_amount
+from app.hotels.helper_function import _calculate_hotel_total, _load_hotel_and_dates, _parse_date
 
 @method_decorator(
     name="list",
@@ -173,7 +177,7 @@ class HotelViewSet(viewsets.ReadOnlyModelViewSet):
                                   }
                                 ),
 )
-class HotelReservationViewSet(viewsets.ModelViewSet):
+class HotelReservationViewSet(ExceptionHandlerMixin, UserFilteredQuerysetMixin, viewsets.ModelViewSet):
     """ViewSet for managing hotel reservations. Regular users can only see and manage their own reservations, while admin users can see and manage all reservations.
     Expected URL for creating a reservation: /hotel-reservations/
     Expected request data for creating a reservation:
@@ -185,21 +189,14 @@ class HotelReservationViewSet(viewsets.ModelViewSet):
     }
     """
 
-    queryset = HotelReservation.objects.all()
+    queryset = HotelReservation.objects.select_related("booking").all()
     serializer_class = HotelReservationSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, UserTypePermission(['admin'])]
 
-    def get_queryset(self):
-        """Admin users can see all reservations, regular users can only see their own reservations."""
-        if getattr(self, 'swagger_fake_view', False):
-            return HotelReservation.objects.none()
-        user = self.request.user
-        if getattr(user, "user_type", None) == "admin":
-            return HotelReservation.objects.all()
-        return HotelReservation.objects.filter(booking__user=user)
+    # get_queryset handled by UserFilteredQuerysetMixin
 
     def _prepare_pricing(self, request, total_price, base_currency):
-        amount = _to_decimal(total_price)
+        amount = to_decimal(total_price)
         if not amount:
             raise ValueError("Unable to determine hotel price")
 
@@ -242,16 +239,12 @@ class HotelReservationViewSet(viewsets.ModelViewSet):
     def _create_reservation(self, request):
         data = request.data
         if not request.headers.get("Idempotency-Key"):
-            return Response(
-                {"error": "Idempotency-Key header required for reservation holds"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            return self.error_response("Idempotency-Key header required for reservation holds")
+
         try:
             hotel, check_in_date, check_out_date, guests = _load_hotel_and_dates(data)
-        except ValueError as exc:
-            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        except LookupError as exc:
-            return Response({"error": str(exc)}, status=status.HTTP_404_NOT_FOUND)
+        except (ValueError, LookupError) as exc:
+            return self.error_response(exc, status.HTTP_404_NOT_FOUND if isinstance(exc, LookupError) else status.HTTP_400_BAD_REQUEST)
 
         number_of_nights, total_price = _calculate_hotel_total(
             hotel, check_in_date, check_out_date
