@@ -18,7 +18,9 @@ class IsAdminUserType(BasePermission):
     """
     def has_permission(self, request, view):
         """Checks if the user is authenticated and has a user_type of 'admin'."""
-        return request.user.is_authenticated and request.user.user_type == "admin"
+        return request.user.is_authenticated and (
+            request.user.is_superuser or request.user.user_type == "admin"
+        )
 
 
 class IsCorporateUser(BasePermission):
