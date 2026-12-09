@@ -18,7 +18,7 @@ type AirportFieldProps = {
   label: string;
   placeholder: string;
   value: AirportOption | null;
-  onSelect: (airport: AirportOption) => void;
+  onSelect: (airport: AirportOption | null) => void;
 };
 
 function AirportField({ label, placeholder, value, onSelect }: AirportFieldProps) {
@@ -58,16 +58,14 @@ function AirportField({ label, placeholder, value, onSelect }: AirportFieldProps
 
   return (
     <View style={{ zIndex: focused ? 5 : 1, marginBottom: 16 }}>
-      <Text style={{ color: "#64748B", fontSize: 12, fontWeight: "700", marginBottom: 8 }}>
-        {label}
-      </Text>
+      <Text style={{ color: "#64748B", fontSize: 12, fontWeight: "700", marginBottom: 8 }}>{label}</Text>
       <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#F8FAFC", borderWidth: 1, borderColor: focused ? "#FF3347" : "#E2E8F0", borderRadius: 14, paddingHorizontal: 14 }}>
         <Ionicons name="location-outline" size={19} color="#FF3347" />
         <TextInput
           value={query}
           onChangeText={(text) => {
             setQuery(text);
-            if (value) onSelect(null as unknown as AirportOption);
+            if (value) onSelect(null);
           }}
           onFocus={() => setFocused(true)}
           onBlur={() => setTimeout(() => setFocused(false), 180)}
@@ -111,7 +109,9 @@ export default function FlightSearchScreen() {
   const [destination, setDestination] = useState<AirportOption | null>(null);
   const [date, setDate] = useState("");
 
-  const canSearch = Boolean(origin && destination && date.trim());
+  const canSearch = Boolean(
+    origin && destination && origin.value !== destination.value && date.trim(),
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: "#F8FAFC", padding: 20 }}>
@@ -123,7 +123,6 @@ export default function FlightSearchScreen() {
       <View style={{ backgroundColor: "#FFFFFF", padding: 18, borderRadius: 20, borderWidth: 1, borderColor: "#E2E8F0" }}>
         <AirportField label="FROM" placeholder="Where are you flying from?" value={origin} onSelect={setOrigin} />
         <AirportField label="TO" placeholder="Where would you like to go?" value={destination} onSelect={setDestination} />
-
         <Text style={{ color: "#64748B", fontSize: 12, fontWeight: "700", marginBottom: 8 }}>DEPARTURE DATE</Text>
         <TextInput
           value={date}
@@ -132,7 +131,6 @@ export default function FlightSearchScreen() {
           autoCapitalize="none"
           style={{ backgroundColor: "#F8FAFC", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 14, padding: 15, marginBottom: 18, color: "#0F172A" }}
         />
-
         <PressableOpacity
           disabled={!canSearch}
           style={{ backgroundColor: canSearch ? "#FF3347" : "#FDA4AF", padding: 16, borderRadius: 14 }}
