@@ -83,3 +83,18 @@ class MerchantAdministrationTests(APITestCase):
         self.merchant.refresh_from_db()
         self.assertFalse(self.merchant.is_active)
         self.assertTrue(User.objects.filter(pk=self.merchant.pk).exists())
+
+    def test_admin_cannot_create_merchant_without_password(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.post(
+            MERCHANTS_URL,
+            {
+                "email": "missing-password@example.com",
+                "first_name": "Missing",
+                "last_name": "Password",
+                "country": "NG",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(User.objects.filter(email="missing-password@example.com").exists())
