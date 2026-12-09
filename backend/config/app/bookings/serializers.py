@@ -8,7 +8,7 @@ User = get_user_model()
 
 class BookingSerializer(serializers.ModelSerializer):
     merchant = serializers.PrimaryKeyRelatedField(
-        queryset=User.objects.filter(user_type="merchant"),
+        queryset=User.objects.filter(user_type="merchant", is_active=True),
         required=False,
         allow_null=True,
     )
