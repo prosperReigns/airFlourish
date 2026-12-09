@@ -25,7 +25,7 @@ function AppRouter() {
     }
 
     if (isAuthenticated && inAuthGroup) {
-      router.replace((user?.user_type === "admin" || user?.is_superuser) ? "/admin" : "/(tabs)");
+      router.replace(user?.user_type === "merchant" ? "/merchant" : (user?.user_type === "admin" || user?.is_superuser) ? "/admin" : "/(tabs)");
     }
   }, [loading, router, segments, token, user?.user_type, user?.is_superuser]);
 
