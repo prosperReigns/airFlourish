@@ -21,16 +21,20 @@ class FlightBookingSerializer(serializers.ModelSerializer):
 
 
 class AirportSearchSerializer(serializers.ModelSerializer):
-    """Return a human-readable airport option while retaining its IATA code."""
+    """Return a stable legacy label plus a richer human-readable display label."""
 
     label = serializers.SerializerMethodField()
+    display_name = serializers.SerializerMethodField()
     value = serializers.CharField(source="code")
 
     class Meta:
         model = Airport
-        fields = ["label", "value", "city", "name", "country"]
+        fields = ["label", "display_name", "value", "city", "name", "country"]
 
     def get_label(self, obj):
+        return f"{obj.city} - {obj.name}"
+
+    def get_display_name(self, obj):
         return f"{obj.city}, {obj.country} — {obj.name} ({obj.code})"
 
 
