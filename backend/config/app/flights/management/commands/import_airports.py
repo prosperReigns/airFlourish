@@ -1,124 +1,123 @@
 import csv
-import json
 import re
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from app.flights.models import Airport
-
+from app.flights.models import Airport, AirportFrequency, Country
 
 IATA_CODE = re.compile(r"^[A-Z]{3}$")
 
 
 class Command(BaseCommand):
-    help = (
-        "Import airport reference data. Supports the OpenFlights airports.csv "
-        "format and the legacy code,city,name,country format."
-    )
+    help = "Import OurAirports countries, airport locations and airport frequencies into the database."
 
     def add_arguments(self, parser):
-        parser.add_argument("file_path", type=str, help="Airport CSV or JSON file.")
-        parser.add_argument(
-            "--countries",
-            dest="countries_file",
-            type=str,
-            help="Optional countries.csv file used to resolve ISO country codes.",
-        )
+        parser.add_argument("--countries", required=True, help="Path to countries.csv")
+        parser.add_argument("--airports", required=True, help="Path to airports.csv")
+        parser.add_argument("--frequencies", help="Optional path to airport-frequencies.csv")
 
     def handle(self, *args, **options):
-        file_path = Path(options["file_path"]).expanduser()
-        if not file_path.is_file():
-            raise CommandError(f"Airport file not found: {file_path}")
+        paths = {key: Path(options[key]).expanduser() for key in ("countries", "airports")}
+        if options.get("frequencies"):
+            paths["frequencies"] = Path(options["frequencies"]).expanduser()
+        for label, path in paths.items():
+            if not path.is_file():
+                raise CommandError(f"{label.title()} file not found: {path}")
 
-        countries = self._load_countries(options.get("countries_file"))
-        records = self._load_records(file_path)
-        created = updated = skipped = 0
-
+        counts = {"countries": 0, "airports": 0, "frequencies": 0, "skipped_airports": 0, "skipped_frequencies": 0}
         with transaction.atomic():
-            for record in records:
-                airport = self._normalize_record(record, countries)
-                if airport is None:
-                    skipped += 1
-                    continue
+            country_names = self._import_countries(paths["countries"], counts)
+            self._import_airports(paths["airports"], country_names, counts)
+            if "frequencies" in paths:
+                self._import_frequencies(paths["frequencies"], counts)
 
-                _, was_created = Airport.objects.update_or_create(
-                    code=airport["code"],
-                    defaults={
-                        "city": airport["city"],
-                        "name": airport["name"],
-                        "country": airport["country"],
-                    },
-                )
-                if was_created:
-                    created += 1
-                else:
-                    updated += 1
+        self.stdout.write(self.style.SUCCESS(
+            "Reference import complete: "
+            f"{counts['countries']} countries, {counts['airports']} airports, "
+            f"{counts['frequencies']} frequencies; "
+            f"{counts['skipped_airports']} airports and "
+            f"{counts['skipped_frequencies']} frequencies skipped."
+        ))
 
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"Airport import complete: {created} created, "
-                f"{updated} updated, {skipped} skipped."
-            )
-        )
-
-    def _load_countries(self, file_path):
-        if not file_path:
-            return {}
-        path = Path(file_path).expanduser()
-        if not path.is_file():
-            raise CommandError(f"Countries file not found: {path}")
+    def _rows(self, path):
         with path.open("r", encoding="utf-8-sig", newline="") as handle:
-            return {
-                (row.get("code") or "").strip().upper():
-                (row.get("name") or "").strip()
-                for row in csv.DictReader(handle)
-                if row.get("code") and row.get("name")
-            }
+            yield from csv.DictReader(handle)
 
-    def _load_records(self, file_path):
-        suffix = file_path.suffix.lower()
-        if suffix == ".json":
-            with file_path.open("r", encoding="utf-8") as handle:
-                payload = json.load(handle)
-            if isinstance(payload, dict):
-                payload = payload.get("airports", [])
-            if not isinstance(payload, list):
-                raise CommandError("JSON file must contain a list of airports.")
-            return payload
-        if suffix in {".csv", ".txt"}:
-            with file_path.open("r", encoding="utf-8-sig", newline="") as handle:
-                return list(csv.DictReader(handle))
-        raise CommandError("Unsupported file type. Use .csv or .json.")
+    def _import_countries(self, path, counts):
+        names = {}
+        for row in self._rows(path):
+            code = (row.get("code") or "").strip().upper()
+            name = (row.get("name") or "").strip()
+            if len(code) != 2 or not name:
+                continue
+            Country.objects.update_or_create(
+                code=code,
+                defaults={"name": name, "continent": (row.get("continent") or "").strip()},
+            )
+            names[code] = name
+            counts["countries"] += 1
+        return names
 
-    def _normalize_record(self, record, countries):
-        # OpenFlights reference format.
-        if "iata_code" in record:
-            code = (record.get("iata_code") or "").strip().upper()
-            city = (record.get("municipality") or "").strip()
-            name = (record.get("name") or "").strip()
-            country_code = (record.get("iso_country") or "").strip().upper()
+    def _import_airports(self, path, countries, counts):
+        for row in self._rows(path):
+            code = (row.get("iata_code") or "").strip().upper()
+            ident = (row.get("ident") or "").strip().upper()
+            airport_type = (row.get("type") or "").strip().lower()
+            city = (row.get("municipality") or "").strip()
+            name = (row.get("name") or "").strip()
+            country_code = (row.get("iso_country") or "").strip().upper()
             country = countries.get(country_code, country_code)
-            airport_type = (record.get("type") or "").strip().lower()
-            scheduled = (record.get("scheduled_service") or "").strip().lower()
+            if (
+                not IATA_CODE.fullmatch(code)
+                or not ident
+                or not city
+                or not name
+                or not country
+                or airport_type not in {"large_airport", "medium_airport"}
+                or (row.get("scheduled_service") or "").strip().lower() not in {"yes", "true", "1"}
+            ):
+                counts["skipped_airports"] += 1
+                continue
+            Airport.objects.update_or_create(
+                code=code,
+                defaults={
+                    "ident": ident,
+                    "airport_type": airport_type,
+                    "city": city,
+                    "name": name,
+                    "country": country,
+                    "country_code": country_code,
+                    "region_code": (row.get("iso_region") or "").strip(),
+                    "latitude": self._decimal(row.get("latitude_deg")),
+                    "longitude": self._decimal(row.get("longitude_deg")),
+                    "scheduled_service": True,
+                },
+            )
+            counts["airports"] += 1
 
-            if airport_type in {"closed", "heliport", "seaplane_base"}:
-                return None
-            if scheduled not in {"yes", "true", "1"} and airport_type not in {
-                "large_airport", "medium_airport"
-            }:
-                return None
-        else:
-            # Backwards-compatible format used by the original importer.
-            code = (record.get("code") or "").strip().upper()
-            city = (record.get("city") or "").strip()
-            name = (record.get("name") or "").strip()
-            country = (record.get("country") or "").strip()
+    def _import_frequencies(self, path, counts):
+        airports = dict(Airport.objects.exclude(ident="").values_list("ident", "id"))
+        for row in self._rows(path):
+            ident = (row.get("airport_ident") or "").strip().upper()
+            airport_id = airports.get(ident)
+            frequency = self._decimal(row.get("frequency_mhz"))
+            if not airport_id or frequency is None:
+                counts["skipped_frequencies"] += 1
+                continue
+            AirportFrequency.objects.update_or_create(
+                airport_id=airport_id,
+                frequency_type=(row.get("type") or "").strip(),
+                description=(row.get("description") or "").strip(),
+                frequency_mhz=frequency,
+                defaults={},
+            )
+            counts["frequencies"] += 1
 
-        if not IATA_CODE.fullmatch(code):
+    @staticmethod
+    def _decimal(value):
+        try:
+            return value.strip() or None if value is not None else None
+        except AttributeError:
             return None
-        if not all((city, name, country)):
-            return None
-
-        return {"code": code, "city": city, "name": name, "country": country}
