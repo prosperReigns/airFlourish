@@ -116,6 +116,8 @@ class PaymentViewSet(viewsets.ModelViewSet):
     
         if getattr(user, "is_superuser", False) or getattr(user, "user_type", None) == "admin":
             return Payment.objects.all()
+        if getattr(user, "user_type", None) == "merchant":
+            return Payment.objects.filter(booking__merchant=user)
         return Payment.objects.filter(booking__user=user)
 
     @action(detail=False, methods=["post"], url_path="replay", permission_classes=[IsAuthenticated, IsAdminUserType])
