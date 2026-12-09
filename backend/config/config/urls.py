@@ -80,7 +80,7 @@ urlpatterns = [
     path('api/rentals/', include('app.rentals.urls')),
     path('api/inventory/', include('app.inventory.urls')),
     path('api/payments/', include('app.payments.urls')),
-    path("api/transactions", include("app.transactions.urls")),
+    path("api/transactions/", include("app.transactions.urls")),
     path("api/", include("app.wallets.urls")),
     path("api/notifications", include("app.notifications.urls")),
     #jwt
