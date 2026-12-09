@@ -9,6 +9,7 @@ from drf_yasg import openapi
 from .models import Transaction
 from .serializers import TransactionSerializer
 from app.transactions.tasks import process_payment
+from app.users.permissions import IsAdminUserType
 from django.utils.crypto import get_random_string
 from decimal import Decimal, InvalidOperation
 
@@ -39,7 +40,7 @@ class UserTransactionListView(generics.ListAPIView):
 class AdminTransactionListView(generics.ListAPIView):
 
     serializer_class = TransactionSerializer
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [IsAdminUserType]
 
     queryset = Transaction.objects.all().order_by("-created_at")
 
