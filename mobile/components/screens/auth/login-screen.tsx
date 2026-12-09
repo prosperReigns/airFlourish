@@ -17,7 +17,7 @@ export function LoginScreen() {
     try {
       await loginMutation.mutateAsync({ email, password });
       const userType = useAuth.getState().user?.user_type;
-      router.replace((userType === "admin" || useAuth.getState().user?.is_superuser) ? "/admin" : "/(tabs)");
+      router.replace(userType === "merchant" ? "/merchant" : (userType === "admin" || useAuth.getState().user?.is_superuser) ? "/admin" : "/(tabs)");
     } catch {
       // The mutation exposes its error state to the form.
     }
