@@ -1380,7 +1380,7 @@ class FullFlightBookingFlowTest(APITestCase):
 
         self.assertEqual(search_response.status_code, status.HTTP_200_OK)
 
-        offer = search_self._data(response)[0]
+        offer = search_response.data[0]
 
         # -------------------------
         # 2️⃣ Create booking
@@ -1632,18 +1632,18 @@ class AirportImportCommandTests(BaseFlightTestCase):
             airports_file = root / "airports.csv"
             frequencies_file = root / "airport-frequencies.csv"
             countries_file.write_text(
-                "id,code,name,continent\\n1,NG,Nigeria,AF\\n",
+                "id,code,name,continent\n1,NG,Nigeria,AF\n",
                 encoding="utf-8",
             )
             airports_file.write_text(
-                "id,ident,type,name,latitude_deg,longitude_deg,iso_country,iso_region,municipality,scheduled_service,iata_code\\n"
-                "1,DNMM,large_airport,Murtala Muhammed International Airport,6.5774,3.3212,NG,NG-LA,Lagos,yes,LOS\\n"
-                "2,TEST,heliport,Test Heliport,6.0,3.0,NG,NG-LA,Lagos,no,TST\\n",
+                "id,ident,type,name,latitude_deg,longitude_deg,iso_country,iso_region,municipality,scheduled_service,iata_code\n"
+                "1,DNMM,large_airport,Murtala Muhammed International Airport,6.5774,3.3212,NG,NG-LA,Lagos,yes,LOS\n"
+                "2,TEST,heliport,Test Heliport,6.0,3.0,NG,NG-LA,Lagos,no,TST\n",
                 encoding="utf-8",
             )
             frequencies_file.write_text(
-                "id,airport_ref,airport_ident,type,description,frequency_mhz\\n"
-                "1,1,DNMM,TWR,Tower,118.1\\n",
+                "id,airport_ref,airport_ident,type,description,frequency_mhz\n"
+                "1,1,DNMM,TWR,Tower,118.1\n",
                 encoding="utf-8",
             )
 
@@ -1671,10 +1671,10 @@ class AirportImportCommandTests(BaseFlightTestCase):
             root = Path(directory)
             countries_file = root / "countries.csv"
             airports_file = root / "airports.csv"
-            countries_file.write_text("id,code,name,continent\\n1,NG,Nigeria,AF\\n", encoding="utf-8")
+            countries_file.write_text("id,code,name,continent\n1,NG,Nigeria,AF\n", encoding="utf-8")
             airports_file.write_text(
-                "id,ident,type,name,latitude_deg,longitude_deg,iso_country,iso_region,municipality,scheduled_service,iata_code\\n"
-                "1,DNMM,large_airport,Murtala Muhammed International Airport,6.5774,3.3212,NG,NG-LA,Lagos,yes,LOS\\n",
+                "id,ident,type,name,latitude_deg,longitude_deg,iso_country,iso_region,municipality,scheduled_service,iata_code\n"
+                "1,DNMM,large_airport,Murtala Muhammed International Airport,6.5774,3.3212,NG,NG-LA,Lagos,yes,LOS\n",
                 encoding="utf-8",
             )
             args = ["--countries", str(countries_file), "--airports", str(airports_file)]
