@@ -32,6 +32,12 @@ class UserManager(BaseUserManager):
         """
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
+        extra_fields.setdefault("user_type", "admin")
+
+        if extra_fields.get("is_staff") is not True:
+            raise ValueError("Superuser must have is_staff=True.")
+        if extra_fields.get("is_superuser") is not True:
+            raise ValueError("Superuser must have is_superuser=True.")
 
         return self.create_user(email, password, **extra_fields)
 
@@ -50,6 +56,7 @@ class User(AbstractUser):
         ("regular", "Regular"),
         ("agent", "Agent"),
         ("admin", "Admin"),
+        ("merchant", "Merchant"),
     )
 
     email = models.EmailField(unique=True)

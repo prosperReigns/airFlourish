@@ -5,6 +5,7 @@ export type AuthUser = {
   first_name?: string;
   last_name?: string;
   user_type?: string;
+  is_superuser?: boolean;
   country?: { code: string; name: string } | null;
   phone_number?: string | null;
   church?: string | null;

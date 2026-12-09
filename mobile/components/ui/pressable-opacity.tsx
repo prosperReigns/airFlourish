@@ -1,4 +1,4 @@
-import { Pressable } from "react-native-gesture-handler";
+import { Pressable } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import type { PressableProps } from "react-native";
 

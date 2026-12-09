@@ -202,6 +202,27 @@ class PaymentViewSetAuthTests(BasePaymentTestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
+    def test_merchant_sees_only_payments_for_assigned_bookings(self):
+        merchant = get_user_model().objects.create_user(
+            email="merchant-payments@example.com",
+            password="StrongPassword123",
+            country="NG",
+            user_type="merchant",
+        )
+        assigned_booking = self.create_booking(user=self.user)
+        assigned_booking.merchant = merchant
+        assigned_booking.save(update_fields=["merchant"])
+        assigned_payment = self.create_payment(booking=assigned_booking)
+        self.create_payment(booking=self.create_booking(user=self.other_user))
+        self.client.force_authenticate(merchant)
+
+        response = self.client.get(PAYMENTS_URL)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(self._data(response)), 1)
+        self.assertEqual(self._data(response)[0]["id"], str(assigned_payment.id))
+
+
 class PaymentViewSetListRetrieveTests(BasePaymentTestCase):
     def setUp(self):
         super().setUp()

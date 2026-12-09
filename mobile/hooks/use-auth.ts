@@ -3,7 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { create } from "zustand";
 
-import { loginRequest, logoutRequest } from "@/lib/api/auth";
+import { fetchProfileRequest, loginRequest, logoutRequest } from "@/lib/api/auth";
 import { setAuthToken } from "@/lib/api/client";
 import type { AuthUser } from "@/lib/api/auth";
 
@@ -57,6 +57,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         first_name: session.first_name,
         last_name: session.last_name,
         user_type: session.user_type,
+        is_superuser: session.is_superuser ?? false,
         country: session.country ?? null,
         phone_number: session.phone_number ?? null,
         church: session.church ?? null,
@@ -86,13 +87,24 @@ export const useAuth = create<AuthState>((set, get) => ({
     const token = await storage.getItem("token");
     const refreshToken = await storage.getItem("refresh_token");
 
-    if (token) {
-      setAuthToken(token);
-      set({ token, refreshToken: refreshToken ?? null });
-    } else {
-      set({ token: null, refreshToken: null });
+    if (!token) {
+      set({ token: null, refreshToken: null, user: null, loading: false });
+      return;
     }
 
-    set({ loading: false });
+    setAuthToken(token);
+    set({ token, refreshToken: refreshToken ?? null });
+
+    try {
+      const user = await fetchProfileRequest();
+      set({ user, token, refreshToken: refreshToken ?? null });
+    } catch {
+      await storage.deleteItem("token");
+      await storage.deleteItem("refresh_token");
+      setAuthToken(null);
+      set({ user: null, token: null, refreshToken: null });
+    } finally {
+      set({ loading: false });
+    }
   },
 }));

@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 function AppRouter() {
   const router = useRouter();
   const segments = useSegments();
-  const { token, loading, restoreSession } = useAuth();
+  const { token, user, loading, restoreSession } = useAuth();
 
   useEffect(() => {
     restoreSession();
@@ -25,9 +25,9 @@ function AppRouter() {
     }
 
     if (isAuthenticated && inAuthGroup) {
-      router.replace("/(tabs)");
+      router.replace(user?.user_type === "merchant" ? "/merchant" : (user?.user_type === "admin" || user?.is_superuser) ? "/admin" : "/(tabs)");
     }
-  }, [loading, router, segments, token]);
+  }, [loading, router, segments, token, user?.user_type, user?.is_superuser]);
 
   if (loading) {
     return (

@@ -17,7 +17,7 @@ export function Collapsible({ children, title }: PropsWithChildren & { title: st
       <PressableOpacity
         style={styles.heading}
         onPress={() => setIsOpen((value) => !value)}
-        activeOpacity={0.8}>
+        >
         <IconSymbol
           name="chevron.right"
           size={18}

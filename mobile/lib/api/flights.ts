@@ -1,5 +1,24 @@
 import { apiClient } from "@/lib/api/client";
 
+export type AirportOption = {
+  label: string;
+  display_name: string;
+  value: string;
+  city: string;
+  name: string;
+  country: string;
+};
+
+export const searchAirportsRequest = async (query: string): Promise<AirportOption[]> => {
+  const normalizedQuery = query.trim();
+  if (normalizedQuery.length < 2) return [];
+
+  const response = await apiClient.get<AirportOption[]>("airports/search/", {
+    params: { q: normalizedQuery },
+  });
+  return response.data;
+};
+
 export const searchFlightsRequest = async (params: {
   origin: string;
   destination: string;
@@ -15,7 +34,7 @@ export const searchFlightsRequest = async (params: {
     },
   });
 
-  return response.data as any[];
+  return response.data;
 };
 
 export const secureBookFlightRequest = async (payload: {

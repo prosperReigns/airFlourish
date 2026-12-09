@@ -1,0 +1,81 @@
+name: AirFlourish CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master, feature/airflourish-platform]
+
+jobs:
+  backend:
+    name: Django tests and migration check
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: airflourish_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d airflourish_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DJANGO_ENV: dev
+      SECRET_KEY: ci-only-secret-key
+      DATABASE_NAME: airflourish_test
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_HOST: 127.0.0.1
+      DATABASE_PORT: 5432
+      REDIS_URL: redis://127.0.0.1:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Check migration consistency
+        working-directory: backend/config
+        run: python manage.py makemigrations --check --dry-run
+      - name: Run Django tests
+        working-directory: backend/config
+        run: python manage.py test app.bookings app.flights app.payments app.users app.hotels app.visas app.transport app.rentals app.transactions app.wallets app.notifications app.core app.inventory app.pricing app.maintenance app.events app.api_keys app.security app.search_security app.audit
+
+  expo:
+    name: Expo lint, types and web export
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install mobile dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Export Expo Web
+        run: npm run web:build

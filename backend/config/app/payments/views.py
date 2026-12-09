@@ -114,8 +114,10 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
         user = self.request.user
     
-        if getattr(user, "user_type", None) == "admin":
+        if getattr(user, "is_superuser", False) or getattr(user, "user_type", None) == "admin":
             return Payment.objects.all()
+        if getattr(user, "user_type", None) == "merchant":
+            return Payment.objects.filter(booking__merchant=user)
         return Payment.objects.filter(booking__user=user)
 
     @action(detail=False, methods=["post"], url_path="replay", permission_classes=[IsAuthenticated, IsAdminUserType])
@@ -742,7 +744,7 @@ class PaymentVerificationView(APIView):
 
         if not tx_ref:
             return Response({"error": "tx_ref required"}, status=400)
-x
+
         try:
             payment = Payment.objects.select_for_update().get(
                 tx_ref=tx_ref,

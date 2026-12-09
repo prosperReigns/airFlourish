@@ -12,6 +12,18 @@ class PaymentSerializer(serializers.ModelSerializer):
         "tx_ref": "unique_transaction_reference"
     }
     """
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            user = request.user
+            if not (user.is_superuser or getattr(user, "user_type", None) == "admin"):
+                if getattr(user, "user_type", None) == "merchant":
+                    fields["booking"].queryset = fields["booking"].queryset.filter(merchant=user)
+                else:
+                    fields["booking"].queryset = fields["booking"].queryset.filter(user=user)
+        return fields
+
     class Meta:
         model = Payment
         fields = [
