@@ -23,12 +23,12 @@ class BookingViewSet(viewsets.ModelViewSet):
     #/bookings/ - list and create bookings
     #/bookings/<booking_id>/ - retrieve, update, delete a booking
     def get_queryset(self):
-        if getattr(self, False):
+        if getattr(self, "swagger_fake_view", False):
             return Booking.objects.none()
         user = self.request.user
 
         #admin sees all bookings
-        if getattr(user, "user_type", None) == "admin":
+        if getattr(user, "is_superuser", False) or getattr(user, "user_type", None) == "admin":
             return Booking.objects.all()
 
         # Regular users only see their own bookings
@@ -42,12 +42,15 @@ class BookingViewSet(viewsets.ModelViewSet):
 
     #/bookings/<booking_id>/ - update booking status (only admin can update)
     def update(self, request, *args, **kwargs):
-        if getattr(request.user, "user_type", None) != "admin":
+        if not (
+            getattr(request.user, "is_superuser", False)
+            or getattr(request.user, "user_type", None) == "admin"
+        ):
             return Response(
-                    {"detail": "Only admin can update booking status."},
-                    status=status.HTTP_403_FORBIDDEN
-                    )
-            return super().update(request, *args, **kwargs)
+                {"detail": "Only platform administrators can update bookings."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return super().update(request, *args, **kwargs)
 
 #/booking/search-flights/ - search for flights using Amadeus API
 #bookings/create/ - create a new booking with hotel and flight details
