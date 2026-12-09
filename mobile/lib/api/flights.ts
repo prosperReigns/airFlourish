@@ -2,6 +2,7 @@ import { apiClient } from "@/lib/api/client";
 
 export type AirportOption = {
   label: string;
+  display_name: string;
   value: string;
   city: string;
   name: string;
