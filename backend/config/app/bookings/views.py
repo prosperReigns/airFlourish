@@ -55,6 +55,17 @@ class BookingViewSet(viewsets.ModelViewSet):
             )
         return super().update(request, *args, **kwargs)
 
+    def destroy(self, request, *args, **kwargs):
+        if not (
+            getattr(request.user, "is_superuser", False)
+            or getattr(request.user, "user_type", None) == "admin"
+        ):
+            return Response(
+                {"detail": "Only platform administrators can delete bookings."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return super().destroy(request, *args, **kwargs)
+
 #/booking/search-flights/ - search for flights using Amadeus API
 #bookings/create/ - create a new booking with hotel and flight details
 class BookingCreateView(APIView):
