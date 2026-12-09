@@ -80,6 +80,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             raise AuthenticationFailed("Invalid email or password")
 
         data["user_type"] = self.user.user_type
+        data["is_superuser"] = self.user.is_superuser
         data["email"] = self.user.email
         data["first_name"] = self.user.first_name
         data["last_name"] = self.user.last_name
@@ -114,6 +115,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "church",
             "zone",
             "user_type",
+            "is_superuser",
         ]
 
     def get_country(self, obj):
