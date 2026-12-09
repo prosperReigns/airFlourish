@@ -30,8 +30,8 @@ class Airport(models.Model):
     class Meta:
         ordering = ("city", "name")
         indexes = [
-            models.Index(fields=["city", "country"]),
-            models.Index(fields=["country_code", "city"]),
+            models.Index(fields=["city", "country"], name="airport_city_country_idx"),
+            models.Index(fields=["country_code", "city"], name="airport_country_city_idx"),
         ]
 
     def __str__(self):
