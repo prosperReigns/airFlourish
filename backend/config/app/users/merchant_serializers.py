@@ -22,6 +22,11 @@ class MerchantSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "date_joined"]
 
+    def validate(self, attrs):
+        if self.instance is None and not attrs.get("password"):
+            raise serializers.ValidationError({"password": "A password is required when creating a merchant."})
+        return attrs
+
     def validate_email(self, value):
         normalized = User.objects.normalize_email(value)
         queryset = User.objects.filter(email__iexact=normalized)
