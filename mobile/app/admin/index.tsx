@@ -6,10 +6,13 @@ import { PressableOpacity } from "@/components/ui/pressable-opacity";
 
 const BRAND = "#FF3347";
 const modules = [
-  { title: "Merchants", description: "Create, assign, update and deactivate merchant accounts.", icon: "people-outline" as const, route: "/admin/merchants" as const },
-  { title: "Bookings", description: "Review customer flight, hotel, visa and transport bookings.", icon: "calendar-outline" as const, route: "/(tabs)/bookings" as const },
-  { title: "Payments & refunds", description: "Review payment activity and follow up on refund operations.", icon: "card-outline" as const, route: "/(tabs)/payments" as const },
-  { title: "Customer services", description: "Access the customer-facing travel service workflows.", icon: "airplane-outline" as const, route: "/(tabs)" as const },
+  { title: "Merchants", description: "Create, edit and deactivate merchant accounts.", icon: "people-outline" as const, route: "/admin/merchants" as const },
+  { title: "Bookings", description: "Review customer bookings across travel services.", icon: "calendar-outline" as const, route: "/admin/bookings" as const },
+  { title: "Payments", description: "Review payments and verify provider transactions.", icon: "card-outline" as const, route: "/admin/payments" as const },
+  { title: "Transactions", description: "Review transaction references, amounts and statuses.", icon: "receipt-outline" as const, route: "/admin/transactions" as const },
+  { title: "Hotel inventory", description: "Review hotel records managed by the platform.", icon: "bed-outline" as const, route: "/admin/hotels" as const },
+  { title: "Transport", description: "Review transport trips and operational records.", icon: "car-outline" as const, route: "/admin/transport" as const },
+  { title: "Visa services", description: "Review visa service types and availability.", icon: "document-text-outline" as const, route: "/admin/visas" as const },
 ];
 
 export default function AdminDashboard() {
