@@ -50,6 +50,7 @@ class User(AbstractUser):
         ("regular", "Regular"),
         ("agent", "Agent"),
         ("admin", "Admin"),
+        ("merchant", "Merchant"),
     )
 
     email = models.EmailField(unique=True)
