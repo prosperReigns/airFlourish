@@ -520,9 +520,10 @@ class AirportSearchView(APIView):
             return Response(cached)
 
         queryset = (
-            Airport.objects.only("code", "city", "name").filter(
+            Airport.objects.only("code", "city", "name", "country").filter(
                 Q(city__icontains=search_term)
                 | Q(name__icontains=search_term)
+                | Q(country__icontains=search_term)
                 | Q(code__icontains=search_term)
             )
             .annotate(
@@ -530,7 +531,8 @@ class AirportSearchView(APIView):
                     When(city__icontains=search_term, then=Value(0)),
                     When(name__icontains=search_term, then=Value(1)),
                     When(code__icontains=search_term, then=Value(2)),
-                    default=Value(3),
+                    When(country__icontains=search_term, then=Value(3)),
+                    default=Value(4),
                     output_field=IntegerField(),
                 )
             )
