@@ -57,6 +57,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         first_name: session.first_name,
         last_name: session.last_name,
         user_type: session.user_type,
+        is_superuser: session.is_superuser ?? false,
         country: session.country ?? null,
         phone_number: session.phone_number ?? null,
         church: session.church ?? null,
