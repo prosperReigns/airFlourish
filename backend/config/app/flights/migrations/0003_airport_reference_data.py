@@ -27,7 +27,7 @@ class Migration(migrations.Migration):
             ("frequency_mhz", models.DecimalField(decimal_places=3, max_digits=8)),
             ("airport", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="frequencies", to="flights.airport")),
         ], options={"ordering": ("airport__code", "frequency_type", "frequency_mhz")}),
-        migrations.AddIndex(model_name="airport", index=models.Index(fields=["city", "country"], name="flights_air_city_co_6d2a6e_idx")),
-        migrations.AddIndex(model_name="airport", index=models.Index(fields=["country_code", "city"], name="flights_air_country_2bb6b8_idx")),
+        migrations.AddIndex(model_name="airport", index=models.Index(fields=["city", "country"], name="airport_city_country_idx")),
+        migrations.AddIndex(model_name="airport", index=models.Index(fields=["country_code", "city"], name="airport_country_city_idx")),
         migrations.AddConstraint(model_name="airportfrequency", constraint=models.UniqueConstraint(fields=("airport", "frequency_type", "description", "frequency_mhz"), name="unique_airport_frequency")),
     ]
