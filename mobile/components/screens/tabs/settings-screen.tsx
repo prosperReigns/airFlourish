@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useNavigation } from "@react-navigation/native";
+import { useRouter } from "expo-router";
 import { ScrollView, Switch, Text, View } from "react-native";
 import { PressableOpacity } from "@/components/ui/pressable-opacity";
 
 export default function SettingsScreen() {
-  const navigation = useNavigation();
+  const router = useRouter();
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 
@@ -35,7 +35,7 @@ export default function SettingsScreen() {
       {/* Account & Security */}
       <PressableOpacity
         className="py-4 border-b border-gray-200"
-        onPress={() => navigation.navigate("Profile")}
+        onPress={() => router.push("/(tabs)/profile")}
       >
         <Text className="text-lg">Account & Security</Text>
       </PressableOpacity>
@@ -43,7 +43,7 @@ export default function SettingsScreen() {
       {/* Payment Methods */}
       <PressableOpacity
         className="py-4 border-b border-gray-200"
-        onPress={() => navigation.navigate("Payments")}
+        onPress={() => router.push("/(tabs)/payments")}
       >
         <Text className="text-lg">Payment Methods</Text>
       </PressableOpacity>
