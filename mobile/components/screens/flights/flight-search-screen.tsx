@@ -22,17 +22,17 @@ type AirportFieldProps = {
 };
 
 function AirportField({ label, placeholder, value, onSelect }: AirportFieldProps) {
-  const [query, setQuery] = useState(value?.city ?? "");
+  const [query, setQuery] = useState(value?.label ?? "");
   const [results, setResults] = useState<AirportOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState(false);
 
   useEffect(() => {
-    if (value) setQuery(value.city);
+    if (value) setQuery(value.label);
   }, [value]);
 
   useEffect(() => {
-    if (!focused || query.trim().length < 2 || value?.city === query) {
+    if (!focused || query.trim().length < 2 || value?.label === query) {
       setResults([]);
       return;
     }
@@ -85,7 +85,7 @@ function AirportField({ label, placeholder, value, onSelect }: AirportFieldProps
               <Pressable
                 onPress={() => {
                   onSelect(item);
-                  setQuery(item.city);
+                  setQuery(item.label);
                   setResults([]);
                   setFocused(false);
                   Keyboard.dismiss();
@@ -93,7 +93,7 @@ function AirportField({ label, placeholder, value, onSelect }: AirportFieldProps
                 style={{ padding: 13, borderBottomWidth: 1, borderBottomColor: "#F1F5F9" }}
               >
                 <Text style={{ color: "#0F172A", fontWeight: "700" }}>{item.city}, {item.country}</Text>
-                <Text style={{ color: "#64748B", fontSize: 12, marginTop: 3 }}>{item.name} · {item.value}</Text>
+                <Text style={{ color: "#64748B", fontSize: 12, marginTop: 3 }}>{item.name}</Text>
               </Pressable>
             )}
           />
