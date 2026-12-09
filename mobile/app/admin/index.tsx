@@ -27,14 +27,16 @@ export default function AdminDashboard() {
         <Text style={{ color: "#A0A4B8", fontSize: 11, marginTop: 4 }}>ADMINISTRATION</Text>
         <View style={{ height: 1, backgroundColor: "#343746", marginVertical: 22 }} />
         <Text style={{ color: "#A0A4B8", fontSize: 11, fontWeight: "800", marginBottom: 12 }}>WORKSPACE</Text>
-        <View style={{ backgroundColor: "#303342", borderRadius: 10, padding: 12, flexDirection: "row", alignItems: "center" }}>
+        <PressableOpacity onPress={() => router.replace("/admin")} style={{ backgroundColor: "#303342", borderRadius: 10, padding: 12, flexDirection: "row", alignItems: "center" }}>
           <Ionicons name="grid-outline" color="#FFFFFF" size={18} />
           <Text style={{ color: "#FFFFFF", marginLeft: 10, fontWeight: "700" }}>Overview</Text>
-        </View>
-        <PressableOpacity onPress={() => router.push("/admin/merchants")} style={{ padding: 12, flexDirection: "row", alignItems: "center" }}>
-          <Ionicons name="people-outline" color="#C4C7D4" size={18} />
-          <Text style={{ color: "#C4C7D4", marginLeft: 10 }}>Merchants</Text>
         </PressableOpacity>
+        {modules.map((item) => (
+          <PressableOpacity key={item.title} onPress={() => router.push(item.route)} style={{ padding: 12, flexDirection: "row", alignItems: "center" }}>
+            <Ionicons name={item.icon} color="#C4C7D4" size={18} />
+            <Text style={{ color: "#C4C7D4", marginLeft: 10 }}>{item.title}</Text>
+          </PressableOpacity>
+        ))}
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: wide ? 34 : 20, paddingBottom: 50 }}>
