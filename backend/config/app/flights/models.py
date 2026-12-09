@@ -2,14 +2,59 @@ from django.db import models
 from app.bookings.models import Booking
 
 
-class Airport(models.Model):
-    code = models.CharField(max_length=10, unique=True, db_index=True)
-    city = models.CharField(max_length=100, db_index=True)
-    name = models.CharField(max_length=255, db_index=True)
-    country = models.CharField(max_length=100)
+class Country(models.Model):
+    code = models.CharField(max_length=2, primary_key=True)
+    name = models.CharField(max_length=100, db_index=True)
+    continent = models.CharField(max_length=2, blank=True)
+
+    class Meta:
+        ordering = ("name",)
 
     def __str__(self):
-        return f"{self.city} ({self.code})"
+        return f"{self.name} ({self.code})"
+
+
+class Airport(models.Model):
+    code = models.CharField(max_length=3, unique=True, db_index=True)
+    ident = models.CharField(max_length=10, blank=True, db_index=True)
+    airport_type = models.CharField(max_length=30, blank=True)
+    city = models.CharField(max_length=100, db_index=True)
+    name = models.CharField(max_length=255, db_index=True)
+    country = models.CharField(max_length=100, db_index=True)
+    country_code = models.CharField(max_length=2, blank=True, db_index=True)
+    region_code = models.CharField(max_length=10, blank=True)
+    latitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    scheduled_service = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ("city", "name")
+        indexes = [
+            models.Index(fields=["city", "country"]),
+            models.Index(fields=["country_code", "city"]),
+        ]
+
+    def __str__(self):
+        return f"{self.city}, {self.country} ({self.code})"
+
+
+class AirportFrequency(models.Model):
+    airport = models.ForeignKey(Airport, on_delete=models.CASCADE, related_name="frequencies")
+    frequency_type = models.CharField(max_length=50, blank=True)
+    description = models.CharField(max_length=255, blank=True)
+    frequency_mhz = models.DecimalField(max_digits=8, decimal_places=3)
+
+    class Meta:
+        ordering = ("airport__code", "frequency_type", "frequency_mhz")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["airport", "frequency_type", "description", "frequency_mhz"],
+                name="unique_airport_frequency",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.airport.code} {self.frequency_mhz} MHz"
 
 
 class FlightBooking(models.Model):
