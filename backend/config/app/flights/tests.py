@@ -1643,7 +1643,8 @@ class AirportImportCommandTests(BaseFlightTestCase):
             call_command(
                 "import_airports",
                 str(airports_file),
-                countries=str(countries_file),
+                "--countries",
+                str(countries_file),
                 stdout=None,
             )
 
