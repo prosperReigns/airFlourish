@@ -31,6 +31,9 @@ class BookingViewSet(viewsets.ModelViewSet):
         if getattr(user, "is_superuser", False) or getattr(user, "user_type", None) == "admin":
             return Booking.objects.all()
 
+        if getattr(user, "user_type", None) == "merchant":
+            return Booking.objects.filter(merchant=user)
+
         # Regular users only see their own bookings
         return Booking.objects.filter(user=user)
 
@@ -38,7 +41,7 @@ class BookingViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         # Generate unique reference code and assign user
         reference = str(uuid.uuid4()).replace("-", "")[:12].upper()
-        serializer.save(user=self.request.user, reference_code=reference)
+        serializer.save(user=self.request.user, reference_code=reference, merchant=None)
 
     #/bookings/<booking_id>/ - update booking status (only admin can update)
     def update(self, request, *args, **kwargs):
