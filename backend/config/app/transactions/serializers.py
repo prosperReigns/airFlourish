@@ -3,23 +3,20 @@ from .models import Transaction
 
 
 class TransactionSerializer(serializers.ModelSerializer):
+    user_email = serializers.EmailField(source="user.email", read_only=True)
 
     class Meta:
         model = Transaction
         fields = [
             "id",
+            "user_email",
             "reference",
+            "amount",
             "currency",
             "status",
             "transaction_type",
-            "created_at"
-        ]
-
-        read_only_fields = (
-            "id",
-            "user",
-            "status",
-            "provider_response",
+            "related_booking_id",
+            "payment_provider",
             "created_at",
-            "updated_at",
-        )
+        ]
+        read_only_fields = fields
