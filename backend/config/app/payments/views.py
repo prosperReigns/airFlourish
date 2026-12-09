@@ -742,7 +742,7 @@ class PaymentVerificationView(APIView):
 
         if not tx_ref:
             return Response({"error": "tx_ref required"}, status=400)
-
+x
         try:
             payment = Payment.objects.select_for_update().get(
                 tx_ref=tx_ref,
