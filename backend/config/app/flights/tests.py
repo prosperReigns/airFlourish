@@ -1592,7 +1592,7 @@ class AirportSearchTests(BaseFlightTestCase):
         self.assertGreaterEqual(len(data), 2)
         self.assertEqual(
             data[0]["label"],
-            "Lagos - Murtala Muhammed International Airport",
+            "Lagos, Nigeria",
         )
         self.assertEqual(data[0]["value"], "LOS")
 
@@ -1620,7 +1620,49 @@ class AirportAdminViewSetTests(BaseFlightTestCase):
 
 
 class AirportImportCommandTests(BaseFlightTestCase):
-    def test_import_openflights_airports_and_country_names(self):
+    def test_import_ourairports_countries_airports_and_frequencies(self):
+        import tempfile
+        from pathlib import Path
+        from django.core.management import call_command
+        from app.flights.models import AirportFrequency, Country
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            countries_file = root / "countries.csv"
+            airports_file = root / "airports.csv"
+            frequencies_file = root / "airport-frequencies.csv"
+            countries_file.write_text(
+                "id,code,name,continent\\n1,NG,Nigeria,AF\\n",
+                encoding="utf-8",
+            )
+            airports_file.write_text(
+                "id,ident,type,name,latitude_deg,longitude_deg,iso_country,iso_region,municipality,scheduled_service,iata_code\\n"
+                "1,DNMM,large_airport,Murtala Muhammed International Airport,6.5774,3.3212,NG,NG-LA,Lagos,yes,LOS\\n"
+                "2,TEST,heliport,Test Heliport,6.0,3.0,NG,NG-LA,Lagos,no,TST\\n",
+                encoding="utf-8",
+            )
+            frequencies_file.write_text(
+                "id,airport_ref,airport_ident,type,description,frequency_mhz\\n"
+                "1,1,DNMM,TWR,Tower,118.1\\n",
+                encoding="utf-8",
+            )
+
+            call_command(
+                "import_airports",
+                "--countries", str(countries_file),
+                "--airports", str(airports_file),
+                "--frequencies", str(frequencies_file),
+            )
+
+        airport = Airport.objects.get(code="LOS")
+        self.assertEqual(airport.city, "Lagos")
+        self.assertEqual(airport.country, "Nigeria")
+        self.assertEqual(airport.country_code, "NG")
+        self.assertEqual(Country.objects.get(code="NG").name, "Nigeria")
+        self.assertEqual(AirportFrequency.objects.get(airport=airport).frequency_mhz, Decimal("118.100"))
+        self.assertFalse(Airport.objects.filter(code="TST").exists())
+
+    def test_import_is_idempotent(self):
         import tempfile
         from pathlib import Path
         from django.core.management import call_command
@@ -1629,26 +1671,14 @@ class AirportImportCommandTests(BaseFlightTestCase):
             root = Path(directory)
             countries_file = root / "countries.csv"
             airports_file = root / "airports.csv"
-            countries_file.write_text(
-                "id,code,name,continent\n1,NG,Nigeria,AF\n",
-                encoding="utf-8",
-            )
+            countries_file.write_text("id,code,name,continent\\n1,NG,Nigeria,AF\\n", encoding="utf-8")
             airports_file.write_text(
-                "id,ident,type,name,iso_country,municipality,scheduled_service,iata_code\n"
-                "1,DNMM,large_airport,Murtala Muhammed International Airport,NG,Lagos,yes,LOS\n"
-                "2,TEST,heliport,Test Heliport,NG,Lagos,no,TST\n",
+                "id,ident,type,name,latitude_deg,longitude_deg,iso_country,iso_region,municipality,scheduled_service,iata_code\\n"
+                "1,DNMM,large_airport,Murtala Muhammed International Airport,6.5774,3.3212,NG,NG-LA,Lagos,yes,LOS\\n",
                 encoding="utf-8",
             )
+            args = ["--countries", str(countries_file), "--airports", str(airports_file)]
+            call_command("import_airports", *args)
+            call_command("import_airports", *args)
 
-            call_command(
-                "import_airports",
-                str(airports_file),
-                "--countries",
-                str(countries_file),
-                stdout=None,
-            )
-
-        airport = Airport.objects.get(code="LOS")
-        self.assertEqual(airport.city, "Lagos")
-        self.assertEqual(airport.country, "Nigeria")
-        self.assertFalse(Airport.objects.filter(code="TST").exists())
+        self.assertEqual(Airport.objects.filter(code="LOS").count(), 1)
