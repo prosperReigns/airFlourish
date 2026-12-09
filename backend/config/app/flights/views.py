@@ -512,36 +512,35 @@ class AirportSearchView(APIView):
         if len(query) < 2:
             return Response([])
 
-        search_term = query
-        normalized_query = search_term.lower()
-        cache_key = f"airport_search:{normalized_query}"
+        normalized = " ".join(query.split()).casefold()
+        cache_key = f"airport_search:v2:{normalized}"
         cached = cache.get(cache_key)
         if cached is not None:
             return Response(cached)
 
         queryset = (
-            Airport.objects.only("code", "city", "name", "country").filter(
-                Q(city__icontains=search_term)
-                | Q(name__icontains=search_term)
-                | Q(country__icontains=search_term)
-                | Q(code__icontains=search_term)
+            Airport.objects.only("code", "city", "name", "country")
+            .filter(
+                Q(city__icontains=query)
+                | Q(name__icontains=query)
+                | Q(country__icontains=query)
+                | Q(code__iexact=query)
+                | Q(ident__iexact=query)
             )
             .annotate(
                 relevance=Case(
-                    When(city__icontains=search_term, then=Value(0)),
-                    When(name__icontains=search_term, then=Value(1)),
-                    When(code__icontains=search_term, then=Value(2)),
-                    When(country__icontains=search_term, then=Value(3)),
+                    When(city__iexact=query, then=Value(0)),
+                    When(city__istartswith=query, then=Value(1)),
+                    When(name__istartswith=query, then=Value(2)),
+                    When(country__istartswith=query, then=Value(3)),
                     default=Value(4),
                     output_field=IntegerField(),
                 )
             )
-            .order_by("relevance", "city", "name")
+            .order_by("relevance", "city", "country", "name")
+            .distinct()
         )
-
-        limit = getattr(settings, "AIRPORT_SEARCH_LIMIT", 20)
-        results = queryset[:limit]
-        data = AirportSearchSerializer(results, many=True).data
-        cache_timeout = getattr(settings, "AIRPORT_SEARCH_CACHE_TTL", 600)
-        cache.set(cache_key, data, timeout=cache_timeout)
+        limit = max(1, min(int(getattr(settings, "AIRPORT_SEARCH_LIMIT", 20)), 50))
+        data = AirportSearchSerializer(queryset[:limit], many=True).data
+        cache.set(cache_key, data, timeout=getattr(settings, "AIRPORT_SEARCH_CACHE_TTL", 600))
         return Response(data)
