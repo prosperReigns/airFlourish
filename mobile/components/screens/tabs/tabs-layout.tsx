@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { createDrawerNavigator } from "@react-navigation/drawer";
+import { DrawerActions } from "@react-navigation/native";
 import { Tabs, useRouter } from "expo-router";
 import { Text, View } from "react-native";
 
@@ -38,7 +39,7 @@ function BottomTabs() {
         headerTitle: "AirFlourish",
         headerTitleStyle: { color: "#171923", fontWeight: "800" },
         headerLeft: () => (
-          <PressableOpacity style={{ marginLeft: 16, padding: 4 }} onPress={() => navigation.getParent()?.openDrawer()}>
+          <PressableOpacity style={{ marginLeft: 16, padding: 4 }} onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
             <Ionicons name="menu" size={24} color="#171923" />
           </PressableOpacity>
         ),
