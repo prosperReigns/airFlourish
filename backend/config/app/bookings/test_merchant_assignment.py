@@ -81,3 +81,16 @@ class MerchantBookingAssignmentTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.booking.refresh_from_db()
         self.assertIsNone(self.booking.merchant_id)
+
+    def test_admin_cannot_assign_inactive_merchant(self):
+        self.merchant.is_active = False
+        self.merchant.save(update_fields=["is_active"])
+        self.client.force_authenticate(self.admin)
+        response = self.client.patch(
+            f"{BOOKINGS_URL}{self.booking.pk}/",
+            {"merchant": self.merchant.pk},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.booking.refresh_from_db()
+        self.assertIsNone(self.booking.merchant_id)
