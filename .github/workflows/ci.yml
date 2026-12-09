@@ -56,7 +56,7 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
       - name: Run Django tests
         working-directory: backend/config
-        run: python manage.py test app
+        run: python manage.py test app.bookings app.flights app.payments app.users app.hotels app.visas app.transport app.rentals app.transactions app.wallets app.notifications app.core app.inventory app.pricing app.maintenance app.events app.api_keys app.security app.search_security app.audit
 
   expo:
     name: Expo lint, types and web export
