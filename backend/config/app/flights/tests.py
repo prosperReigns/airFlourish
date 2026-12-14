@@ -599,7 +599,7 @@ class FlightSearchTests(BaseFlightTestCase):
         for code, city, name, country in airports:
             Airport.objects.get_or_create(
                 code=code,
-                defaults={"city": city, "name": name, "country": country},
+                defaults={"city": city, "name": name, "country": country, "scheduled_service": True},
             )
 
 
@@ -1332,7 +1332,7 @@ class FullFlightBookingFlowTest(APITestCase):
         self.client.force_authenticate(self.user)
         Airport.objects.get_or_create(
             code="CDG",
-            defaults={"city": "Paris", "name": "Charles de Gaulle Airport", "country": "France"},
+            defaults={"city": "Paris", "name": "Charles de Gaulle Airport", "country": "France", "scheduled_service": True},
         )
         Airport.objects.get_or_create(
             code="LOS",
@@ -1594,18 +1594,21 @@ class AirportSearchTests(BaseFlightTestCase):
             city="Lagos",
             name="Murtala Muhammed International Airport",
             country="Nigeria",
+            scheduled_service=True,
         )
         Airport.objects.create(
             code="LGA",
             city="New York",
             name="LaGuardia Airport",
             country="United States",
+            scheduled_service=True,
         )
         Airport.objects.create(
             code="ABC",
             city="Test City",
             name="Lagos Regional Airfield",
             country="Testland",
+            scheduled_service=True,
         )
 
     def test_search_requires_minimum_length(self):

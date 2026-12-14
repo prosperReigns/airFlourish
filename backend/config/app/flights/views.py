@@ -446,7 +446,7 @@ class FlightSearchView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         valid_codes = set(
-            Airport.objects.filter(code__in=[origin, destination]).values_list("code", flat=True)
+            Airport.objects.filter(code__in=[origin, destination], scheduled_service=True).values_list("code", flat=True)
         )
         if origin not in valid_codes or destination not in valid_codes:
             return Response(
@@ -536,7 +536,7 @@ class AirportSearchView(APIView):
         if cached is not None:
             return Response(cached)
 
-        queryset = Airport.objects.select_related("country_ref").filter(
+        queryset = Airport.objects.select_related("country_ref").filter(scheduled_service=True).filter(
             Q(city__icontains=query)
             | Q(name__icontains=query)
             | Q(code__icontains=query)

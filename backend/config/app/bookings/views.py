@@ -115,7 +115,7 @@ class FlightSearchView(APIView):
             )
 
         valid_codes = set(
-            Airport.objects.filter(code__in=[origin, destination]).values_list(
+            Airport.objects.filter(code__in=[origin, destination], scheduled_service=True).values_list(
                 "code", flat=True
             )
         )
