@@ -21,7 +21,8 @@ export type RegisterPayload = {
   password: string;
   first_name?: string;
   last_name?: string;
-  user_type?: string;
+  phone_number?: string;
+  country: string;
 };
 
 export const loginRequest = async (email: string, password: string) => {

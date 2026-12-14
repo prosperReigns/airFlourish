@@ -13,13 +13,13 @@ export default function HotelSearchScreen() {
   const hotelsQuery = useHotelsQuery({ city, checkIn, checkOut });
 
   return (
-    <View className="flex-1 bg-gray-50 px-6 pt-6">
+    <View className="flex-1 bg-[#F7F7F9] px-6 pt-6">
       <Text className="text-2xl font-bold mb-4">Search Hotels</Text>
       <TextInput placeholder="City" value={city} onChangeText={setCity} className="bg-white p-3 rounded-xl mb-2" />
       <TextInput placeholder="Check In (YYYY-MM-DD)" value={checkIn} onChangeText={setCheckIn} className="bg-white p-3 rounded-xl mb-2" />
       <TextInput placeholder="Check Out (YYYY-MM-DD)" value={checkOut} onChangeText={setCheckOut} className="bg-white p-3 rounded-xl mb-4" />
 
-      <PressableOpacity className="bg-blue-600 py-3 rounded-xl mb-4" onPress={() => void hotelsQuery.refetch()}>
+      <PressableOpacity className="bg-[#F3293D] py-3 rounded-xl mb-4" onPress={() => void hotelsQuery.refetch()}>
         <Text className="text-white text-center font-semibold">Search</Text>
       </PressableOpacity>
 
@@ -28,7 +28,7 @@ export default function HotelSearchScreen() {
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
           <PressableOpacity
-            className="bg-white rounded-2xl p-4 mb-4 shadow"
+            className="bg-white rounded-2xl border border-gray-100 bg-white p-4 mb-4 shadow-sm"
             onPress={() =>
               router.push({
                 pathname: "/hotels/book/[id]",

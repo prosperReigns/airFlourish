@@ -7,7 +7,7 @@ export default function TabPaymentsScreen() {
   const { data: payments = [], isLoading, error } = usePaymentsQuery();
 
   return (
-    <View className="flex-1 bg-gray-50 p-5">
+    <View className="flex-1 bg-[#F7F7F9] p-5">
       <Text className="text-2xl font-bold mb-4">Payments</Text>
 
       {isLoading ? (

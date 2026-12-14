@@ -23,7 +23,7 @@ export default function TabBookingsScreen() {
   }
 
   return (
-    <View className="flex-1 bg-gray-50 p-5">
+    <View className="flex-1 bg-[#F7F7F9] p-5">
       <Text className="text-2xl font-bold mb-4">My Bookings</Text>
       {bookings.length === 0 ? (
         <View className="bg-white p-5 rounded-2xl shadow">

@@ -54,7 +54,7 @@ export function PaymentScreen() {
   if (!booking) return <Text className="text-center mt-10">Loading...</Text>;
 
   return (
-    <View className="flex-1 bg-gray-50 px-6 pt-6">
+    <View className="flex-1 bg-[#F7F7F9] px-6 pt-6">
       <Text className="text-2xl font-bold mb-6">Payment</Text>
       <View className="bg-white p-4 rounded-2xl shadow mb-6">
         <Text className="text-gray-500 mb-1">Service</Text>
@@ -68,7 +68,7 @@ export function PaymentScreen() {
       </View>
 
       <PressableOpacity
-        className={`bg-blue-600 py-3 rounded-xl ${paymentMutation.isPending ? "opacity-50" : ""}`}
+        className={`bg-[#F3293D] py-3 rounded-xl ${paymentMutation.isPending ? "opacity-50" : ""}`}
         onPress={handlePayment}
         disabled={paymentMutation.isPending}
       >

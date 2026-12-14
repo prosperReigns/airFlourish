@@ -62,8 +62,10 @@ class BookingViewSet(viewsets.ModelViewSet):
     def assign_agent(self, request, pk=None):
         booking = self.get_object()
         agent_id = request.data.get("agent_id")
-        if not agent_id:
-            return Response({"detail": "agent_id is required."}, status=status.HTTP_400_BAD_REQUEST)
+        if agent_id in (None, ""):
+            booking.assigned_agent = None
+            booking.save(update_fields=["assigned_agent", "updated_at"])
+            return Response(self.get_serializer(booking).data)
         User = get_user_model()
         agent = User.objects.filter(pk=agent_id, user_type="agent", is_active=True).first()
         if not agent:
