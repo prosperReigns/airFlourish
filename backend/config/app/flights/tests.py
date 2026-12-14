@@ -66,7 +66,7 @@ class BaseFlightTestCase(TestCase):
         )
 
     def _data(self, response):
-        data = self._data(response)
+        data = response.data
         if hasattr(data, "get"):
             return data.get("results", data)
         return data
