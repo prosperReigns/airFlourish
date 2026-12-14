@@ -1331,6 +1331,10 @@ class FullFlightBookingFlowTest(APITestCase):
         self.user = self.create_user()
         self.client.force_authenticate(self.user)
         Airport.objects.get_or_create(
+            code="CDG",
+            defaults={"city": "Paris", "name": "Charles de Gaulle Airport", "country": "France"},
+        )
+        Airport.objects.get_or_create(
             code="LOS",
             defaults={
                 "city": "Lagos",

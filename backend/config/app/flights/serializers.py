@@ -27,7 +27,7 @@ class AirportSearchSerializer(serializers.ModelSerializer):
 
 
 class AirportSerializer(serializers.ModelSerializer):
-    country_code = serializers.CharField(source="country_ref_id", read_only=True)
+    country_code = serializers.CharField(source="country_ref_id", read_only=True, allow_null=True)
 
     class Meta:
         model = Airport
