@@ -180,7 +180,7 @@ function ApplicationsPage({isManager}:{isManager:boolean}) {
     {selected&&<section className="panel doc-panel"><div className="panel-head"><div><h3>Documents · VA-{String(selected.id).padStart(6,"0")}</h3><p>Upload the documents required for this visa application.</p></div><button className="icon-btn" onClick={()=>setSelected(null)}><X/></button></div>
       {requiredDocs.length>0?<div className="doc-checklist">{requiredDocs.map(doc=><span key={doc}><FileCheck2 size={14}/>{doc}</span>)}</div>:<p className="muted">No required document list is available for this visa type yet.</p>}
       <form onSubmit={uploadDocument} className="upload-form"><label>Document type<select required value={documentType} onChange={e=>setDocumentType(e.target.value)}><option value="">Select document type</option>{requiredDocs.map(doc=><option key={doc} value={doc}>{doc}</option>)}</select></label><label>Choose file<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setDocumentFile(e.target.files?.[0]||null)} required/></label><button className="primary" disabled={uploading||!documentType||!documentFile}>{uploading?"Uploading…":"Upload document"}</button></form>
-      {selected.document_validation_errors != null && <div className="doc-errors"><b>Validation feedback</b><pre>{JSON.stringify(selected.document_validation_errors,null,2)}</pre></div>}
+      {Boolean(selected.document_validation_errors) && <div className="doc-errors"><b>Validation feedback</b><pre>{JSON.stringify(selected.document_validation_errors,null,2)}</pre></div>}
     </section>}
   </>;
 }
