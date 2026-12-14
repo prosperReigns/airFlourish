@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, setAccessToken } from "./api";
 
 export type User = {
@@ -25,7 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return saved ? JSON.parse(saved) as User : null;
   });
 
-  useMemo(() => setAccessToken(token), [token]);
+  useEffect(() => { setAccessToken(token); }, [token]);
 
   const login = async (email: string, password: string) => {
     const response = await api.post("token/", { email, password });

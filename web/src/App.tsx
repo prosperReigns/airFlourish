@@ -1,13 +1,12 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import {
-  Activity, Airplay, ArrowDownRight, ArrowUpRight, BedDouble, BriefcaseBusiness,
-  CalendarDays, CarFront, CheckCircle2, ChevronDown, ClipboardList, CreditCard,
+  ArrowUpRight, BedDouble, CalendarDays, ChevronDown, ClipboardList, CreditCard,
   FileCheck2, LayoutDashboard, LogOut, Menu, Plane, Plus, RefreshCw, Search,
   ShieldCheck, Users, Wallet, X,
 } from "lucide-react";
 import { api, errorMessage, unwrapList } from "./api";
-import { AuthProvider, useAuth, type User } from "./auth";
+import { AuthProvider, useAuth } from "./auth";
 
 type Booking = {
   id: number; reference_code: string; service_type: string; status: string;

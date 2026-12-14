@@ -1,67 +1,33 @@
 import { Ionicons } from "@expo/vector-icons";
-import { createDrawerNavigator } from "@react-navigation/drawer";
-import { Tabs, useRouter } from "expo-router";
-import { Text, View } from "react-native";
-
-import { useLogoutMutation } from "@/lib/hooks/auth/use-logout-mutation";
-import { PressableOpacity } from "@/components/ui/pressable-opacity";
-
-const Drawer = createDrawerNavigator();
-
-function CustomDrawerContent() {
-  const router = useRouter();
-  const logoutMutation = useLogoutMutation();
-
-  const handleLogout = async () => {
-    await logoutMutation.mutateAsync();
-    router.replace("/(auth)/login");
-  };
-
-  return (
-    <View style={{ flex: 1, paddingTop: 60 }}>
-      <Text style={{ fontSize: 20, fontWeight: "bold", marginLeft: 20 }}>Welcome</Text>
-      <PressableOpacity style={{ marginTop: 40, marginLeft: 20 }} onPress={() => router.push("/profile")}>
-        <Text>Profile</Text>
-      </PressableOpacity>
-      <PressableOpacity style={{ marginTop: 20, marginLeft: 20 }} onPress={() => router.push("/settings")}>
-        <Text>Settings</Text>
-      </PressableOpacity>
-      <PressableOpacity style={{ marginTop: 20, marginLeft: 20 }} onPress={handleLogout}>
-        <Text style={{ color: "red" }}>Logout</Text>
-      </PressableOpacity>
-    </View>
-  );
-}
-
-function BottomTabs() {
-  return (
-    <Tabs
-      screenOptions={({ navigation }) => ({
-        headerLeft: () => (
-          <PressableOpacity style={{ marginLeft: 15 }} onPress={() => navigation.toggleDrawer()}>
-            <Ionicons name="menu" size={28} />
-          </PressableOpacity>
-        ),
-        tabBarActiveTintColor: "#2563EB",
-      })}
-    >
-      <Tabs.Screen name="index" options={{ title: "Home" }} />
-      <Tabs.Screen name="bookings" />
-      <Tabs.Screen name="flights" />
-      <Tabs.Screen name="payments" />
-      <Tabs.Screen name="profile" />
-      <Tabs.Screen name="settings" />
-    </Tabs>
-  );
-}
+import { Tabs } from "expo-router";
 
 export function TabsLayoutScreen() {
   return (
-    <Drawer.Navigator
-      screenOptions={{ headerShown: false }}
-      drawerContent={() => <CustomDrawerContent />}
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: "#F3293D",
+        tabBarInactiveTintColor: "#969BA5",
+        tabBarStyle: {
+          height: 68,
+          paddingTop: 7,
+          paddingBottom: 9,
+          borderTopColor: "#ECEEF2",
+          backgroundColor: "#FFFFFF",
+          elevation: 8,
+        },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: "600" },
+      }}
     >
-      <Drawer.Screen name="Main" component={BottomTabs} />
-    </Drawer.Navigator>
+      <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={color} /> }} />
+      <Tabs.Screen name="flights" options={{ title: "Flights", tabBarIcon: ({ color, size }) => <Ionicons name="airplane-outline" size={size} color={color} /> }} />
+      <Tabs.Screen name="hotels" options={{ title: "Hotels", tabBarIcon: ({ color, size }) => <Ionicons name="bed-outline" size={size} color={color} /> }} />
+      <Tabs.Screen name="transport" options={{ title: "Transport", tabBarIcon: ({ color, size }) => <Ionicons name="car-outline" size={size} color={color} /> }} />
+      <Tabs.Screen name="more" options={{ title: "More", tabBarIcon: ({ color, size }) => <Ionicons name="menu-outline" size={size} color={color} /> }} />
+      <Tabs.Screen name="bookings" options={{ href: null }} />
+      <Tabs.Screen name="payments" options={{ href: null }} />
+      <Tabs.Screen name="profile" options={{ href: null }} />
+      <Tabs.Screen name="settings" options={{ href: null }} />
+    </Tabs>
   );
 }
