@@ -22,7 +22,7 @@ export function RegisterScreen() {
         last_name: lastName || "",
         email,
         password,
-        user_type: "regular",
+        country: "NG",
       });
       router.replace("/(auth)/login");
     } catch (error) {
