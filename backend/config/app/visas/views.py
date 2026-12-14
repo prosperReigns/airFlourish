@@ -80,6 +80,33 @@ class VisaApplicationViewSet(APIResponseMixin, UserFilteredQuerysetMixin, viewse
                 )
         return None
 
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="assign-agent",
+        permission_classes=[IsAuthenticated, IsAdminUserType],
+    )
+    def assign_agent(self, request, pk=None):
+        application = self.get_object()
+        agent_id = request.data.get("agent_id")
+        if agent_id in (None, ""):
+            application.agent = None
+            application.save(update_fields=["agent", "updated_at"])
+            return Response(self.get_serializer(application).data)
+
+        Agent = get_user_model()
+        agent = Agent.objects.filter(
+            pk=agent_id, user_type="agent", is_active=True
+        ).first()
+        if not agent:
+            return Response(
+                {"detail": "Active agent not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        application.agent = agent
+        application.save(update_fields=["agent", "updated_at"])
+        return Response(self.get_serializer(application).data)
+
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)

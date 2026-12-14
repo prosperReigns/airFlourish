@@ -84,7 +84,7 @@ function AppShell() {
       <div className="page-wrap"><Routes>
         <Route path="/" element={<DashboardPage/>}/>
         <Route path="/bookings" element={<BookingsPage isManager={isManager}/>}/>
-        <Route path="/applications" element={<ApplicationsPage/>}/>
+        <Route path="/applications" element={<ApplicationsPage isManager={isManager}/>}/>
         <Route path="/hotels" element={<HotelsPage/>}/>
         <Route path="/payments" element={<PaymentsPage isManager={isManager}/>}/>
         {isManager && <Route path="/agents" element={<AgentsPage/>}/>}
@@ -142,11 +142,23 @@ function BookingsPage({isManager}:{isManager:boolean}) {
   return <><PageHeading eyebrow="TRAVEL OPERATIONS" title="Bookings" description="Review traveller bookings and keep each journey moving."/><div className="panel table-panel"><div className="toolbar"><div className="searchbox"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search reference or service…"/></div><button className="secondary" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></div>{error&&<div className="alert error">{error}</div>}<div className="table-scroll"><table><thead><tr><th>Booking</th><th>Service</th><th>Created</th><th>Amount</th><th>Status</th>{isManager&&<th>Assigned agent</th>}{!isManager&&<th>Update status</th>}</tr></thead><tbody>{filtered.map(b=><tr key={b.id}><td><b>{b.reference_code}</b><small>Booking #{b.id}</small></td><td className="capitalize">{b.service_type.replace("_"," ")}</td><td>{b.created_at?new Date(b.created_at).toLocaleDateString():"—"}</td><td>{b.currency||"NGN"} {b.total_price||"—"}</td><td><Status value={b.status}/></td>{isManager&&<td><select value={b.assigned_agent||""} onChange={e=>void assign(b.id,e.target.value)}><option value="">Unassigned</option>{agents.filter(a=>a.is_active).map(a=><option key={a.id} value={a.id}>{a.first_name} {a.last_name} · {a.email}</option>)}</select></td>}{!isManager&&<td><select value={b.status} onChange={e=>void updateStatus(b.id,e.target.value)}><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled</option><option value="failed">Failed</option></select></td>}</tr>)}</tbody></table></div>{loading?<Empty text="Loading bookings…"/>:filtered.length===0?<Empty text="No matching bookings found."/>:null}</div></>;
 }
 
-function ApplicationsPage() {
-  const [items,setItems]=useState<Application[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
-  async function load(){setLoading(true);try{const r=await api.get("visas/applications/");setItems(unwrapList<Application>(r.data));}catch(e){setError(errorMessage(e));}finally{setLoading(false);}}
+function ApplicationsPage({isManager}:{isManager:boolean}) {
+  const [items,setItems]=useState<Application[]>([]),[agents,setAgents]=useState<Agent[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
+  async function load(){
+    setLoading(true);
+    try{
+      const response=await api.get("visas/applications/");
+      setItems(unwrapList<Application>(response.data));
+      if(isManager){const agentResponse=await api.get("users/agents/");setAgents(unwrapList<Agent>(agentResponse.data));}
+    }catch(e){setError(errorMessage(e));}
+    finally{setLoading(false);}
+  }
   useEffect(()=>{void load();},[]);
-  return <><PageHeading eyebrow="TRAVELLER SERVICES" title="Visa applications" description="Follow application progress, document readiness and review status."/><div className="panel table-panel"><div className="toolbar"><div className="toolbar-note"><FileCheck2 size={17}/> Applications assigned to your workspace</div><button className="secondary" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></div>{error&&<div className="alert error">{error}</div>}<div className="table-scroll"><table><thead><tr><th>Application</th><th>Visa type</th><th>Traveller ID</th><th>Created</th><th>Status</th></tr></thead><tbody>{items.map(x=><tr key={x.id}><td><b>VA-{String(x.id).padStart(6,"0")}</b></td><td>{x.visa_type?.name||"Visa application"}</td><td>#{x.user}</td><td>{new Date(x.created_at).toLocaleDateString()}</td><td><Status value={x.status}/></td></tr>)}</tbody></table></div>{loading?<Empty text="Loading applications…"/>:items.length===0?<Empty text="No applications are assigned to you yet."/>:null}</div></>;
+  async function assign(applicationId:number,agentId:string){
+    try{await api.post(`visas/applications/${applicationId}/assign-agent/`,{agent_id:agentId?Number(agentId):null});await load();}
+    catch(e){setError(errorMessage(e));}
+  }
+  return <><PageHeading eyebrow="TRAVELLER SERVICES" title="Visa applications" description="Follow application progress, document readiness and review status."/><div className="panel table-panel"><div className="toolbar"><div className="toolbar-note"><FileCheck2 size={17}/> Applications assigned to your workspace</div><button className="secondary" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></div>{error&&<div className="alert error">{error}</div>}<div className="table-scroll"><table><thead><tr><th>Application</th><th>Visa type</th><th>Traveller ID</th><th>Created</th><th>Status</th>{isManager&&<th>Assigned agent</th>}</tr></thead><tbody>{items.map(x=><tr key={x.id}><td><b>VA-{String(x.id).padStart(6,"0")}</b></td><td>{x.visa_type?.name||"Visa application"}</td><td>#{x.user}</td><td>{new Date(x.created_at).toLocaleDateString()}</td><td><Status value={x.status}/></td>{isManager&&<td><select value={x.agent||""} onChange={e=>void assign(x.id,e.target.value)}><option value="">Unassigned</option>{agents.filter(a=>a.is_active).map(a=><option key={a.id} value={a.id}>{a.first_name} {a.last_name} · {a.email}</option>)}</select></td>}</tr>)}</tbody></table></div>{loading?<Empty text="Loading applications…"/>:items.length===0?<Empty text="No applications are assigned to you yet."/>:null}</div></>;
 }
 
 function HotelsPage() {

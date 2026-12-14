@@ -11,6 +11,7 @@ class BookingSerializer(serializers.ModelSerializer):
             'reference_code',
             'status',
             'total_price',
+            'assigned_agent',
             'created_at',
         ]
         read_only_fields = ['id', 'user', 'reference_code', 'assigned_agent', 'created_at']
