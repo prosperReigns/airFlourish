@@ -587,6 +587,22 @@ class VerifyFlightPaymentTests(BaseFlightTestCase):
 
 
 class FlightSearchTests(BaseFlightTestCase):
+    def setUp(self):
+        super().setUp()
+        airports = [
+            ("JFK", "New York", "John F. Kennedy International Airport", "United States"),
+            ("LAX", "Los Angeles", "Los Angeles International Airport", "United States"),
+            ("LOS", "Lagos", "Murtala Muhammed International Airport", "Nigeria"),
+            ("CDG", "Paris", "Charles de Gaulle Airport", "France"),
+            ("DXB", "Dubai", "Dubai International Airport", "United Arab Emirates"),
+        ]
+        for code, city, name, country in airports:
+            Airport.objects.get_or_create(
+                code=code,
+                defaults={"city": city, "name": name, "country": country},
+            )
+
+
     def test_search_requires_auth(self):
         response = self.client.get(FLIGHT_SEARCH_URL)
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
@@ -1314,6 +1330,14 @@ class FullFlightBookingFlowTest(APITestCase):
 
         self.user = self.create_user()
         self.client.force_authenticate(self.user)
+        Airport.objects.get_or_create(
+            code="LOS",
+            defaults={
+                "city": "Lagos",
+                "name": "Murtala Muhammed International Airport",
+                "country": "Nigeria",
+            },
+        )
 
         self.search_url = reverse("flight-search")
         self.booking_url = reverse("flight-bookings")
@@ -1592,7 +1616,7 @@ class AirportSearchTests(BaseFlightTestCase):
         self.assertGreaterEqual(len(data), 2)
         self.assertEqual(
             data[0]["label"],
-            "Lagos - Murtala Muhammed International Airport",
+            "Lagos — Murtala Muhammed International Airport, Nigeria (LOS)",
         )
         self.assertEqual(data[0]["value"], "LOS")
 

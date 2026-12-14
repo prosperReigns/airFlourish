@@ -556,3 +556,20 @@ Potential improvements include:
 # License
 
 This project is intended for internal development and deployment by the travel services platform.
+
+
+## Airport and country reference catalogue
+
+Flight search clients must select an airport returned by `GET /api/airports/search/?q=<city-or-airport>`. The selected airport's `value` is its IATA code (for example, Lagos is `LOS`; London Heathrow is `LHR`). Flight search endpoints validate these codes against the database before forwarding them to Amadeus. The client must not submit free-text city names as supplier parameters.
+
+The supplied country, airport and frequency datasets are imported once into the database using the management command below. Keep the original files outside the application repository; the API reads reference records from database tables and never reads CSV or Excel files during normal requests.
+
+```bash
+python manage.py migrate
+python manage.py import_airport_reference_data \
+  --countries /path/to/countries.csv \
+  --airports /path/to/airports.csv \
+  --frequencies /path/to/airport-frequencies.csv
+```
+
+The importer only stores airports with IATA codes for customer flight search, links airports to country reference rows, and stores matching frequency records. Re-run it to refresh the database catalogue after replacing the source datasets.
