@@ -15,7 +15,7 @@ type Booking = {
 };
 type Agent = { id: number; email: string; first_name: string; last_name: string; is_active: boolean; country: string; phone_number?: string };
 type Payment = { id: string; tx_ref: string; amount: string; currency: string; status: string; payment_method: string; flutterwave_charge_id?: string; booking: number };
-type Application = { id: number; status: string; user: number; agent?: number; created_at: string; visa_type?: { name?: string } };
+type Application = { id: number; status: string; user: number; agent?: number; created_at: string; visa_type?: { name?: string }; required_documents?: string[]; document_validation_errors?: unknown };
 type Hotel = { id: number; hotel_name: string; city: string; country: string; available_rooms: number; is_available?: boolean; price_per_night: string; currency: string };
 type Reservation = { id: number; hotel_name: string; status: string; check_in: string; check_out: string; guests: number; user: number };
 
@@ -144,11 +144,14 @@ function BookingsPage({isManager}:{isManager:boolean}) {
 
 function ApplicationsPage({isManager}:{isManager:boolean}) {
   const [items,setItems]=useState<Application[]>([]),[agents,setAgents]=useState<Agent[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
+  const [selected,setSelected]=useState<Application|null>(null),[documentType,setDocumentType]=useState(""),[documentFile,setDocumentFile]=useState<File|null>(null),[uploading,setUploading]=useState(false);
   async function load(){
     setLoading(true);
     try{
       const response=await api.get("visas/applications/");
-      setItems(unwrapList<Application>(response.data));
+      const next=unwrapList<Application>(response.data);
+      setItems(next);
+      if(selected){setSelected(next.find(item=>item.id===selected.id)||null);}
       if(isManager){const agentResponse=await api.get("users/agents/");setAgents(unwrapList<Agent>(agentResponse.data));}
     }catch(e){setError(errorMessage(e));}
     finally{setLoading(false);}
@@ -158,7 +161,28 @@ function ApplicationsPage({isManager}:{isManager:boolean}) {
     try{await api.post(`visas/applications/${applicationId}/assign-agent/`,{agent_id:agentId?Number(agentId):null});await load();}
     catch(e){setError(errorMessage(e));}
   }
-  return <><PageHeading eyebrow="TRAVELLER SERVICES" title="Visa applications" description="Follow application progress, document readiness and review status."/><div className="panel table-panel"><div className="toolbar"><div className="toolbar-note"><FileCheck2 size={17}/> Applications assigned to your workspace</div><button className="secondary" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></div>{error&&<div className="alert error">{error}</div>}<div className="table-scroll"><table><thead><tr><th>Application</th><th>Visa type</th><th>Traveller ID</th><th>Created</th><th>Status</th>{isManager&&<th>Assigned agent</th>}</tr></thead><tbody>{items.map(x=><tr key={x.id}><td><b>VA-{String(x.id).padStart(6,"0")}</b></td><td>{x.visa_type?.name||"Visa application"}</td><td>#{x.user}</td><td>{new Date(x.created_at).toLocaleDateString()}</td><td><Status value={x.status}/></td>{isManager&&<td><select value={x.agent||""} onChange={e=>void assign(x.id,e.target.value)}><option value="">Unassigned</option>{agents.filter(a=>a.is_active).map(a=><option key={a.id} value={a.id}>{a.first_name} {a.last_name} · {a.email}</option>)}</select></td>}</tr>)}</tbody></table></div>{loading?<Empty text="Loading applications…"/>:items.length===0?<Empty text="No applications are assigned to you yet."/>:null}</div></>;
+  async function uploadDocument(event:FormEvent){
+    event.preventDefault();
+    if(!selected||!documentType||!documentFile){setError("Choose a document type and file before uploading.");return;}
+    setUploading(true);setError("");
+    try{
+      const form=new FormData();
+      form.append("document_type",documentType);
+      form.append("file",documentFile);
+      await api.post(`visas/applications/${selected.id}/documents/`,form,{headers:{"Content-Type":"multipart/form-data"}});
+      setDocumentFile(null);
+      await load();
+    }catch(e){setError(errorMessage(e));}
+    finally{setUploading(false);}
+  }
+  const requiredDocs=selected?.required_documents||[];
+  return <><PageHeading eyebrow="TRAVELLER SERVICES" title="Visa applications" description="Review application progress, assign agents and help travellers complete required documents."/><div className="panel table-panel"><div className="toolbar"><div className="toolbar-note"><FileCheck2 size={17}/> Applications assigned to your workspace</div><button className="secondary" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></div>{error&&<div className="alert error">{error}</div>}<div className="table-scroll"><table><thead><tr><th>Application</th><th>Visa type</th><th>Traveller ID</th><th>Created</th><th>Status</th><th>Documents</th>{isManager&&<th>Assigned agent</th>}</tr></thead><tbody>{items.map(x=><tr key={x.id}><td><b>VA-{String(x.id).padStart(6,"0")}</b></td><td>{x.visa_type?.name||"Visa application"}</td><td>#{x.user}</td><td>{new Date(x.created_at).toLocaleDateString()}</td><td><Status value={x.status}/></td><td><button className="secondary small" onClick={()=>{setSelected(x);setDocumentType(x.required_documents?.[0]||"");setError("");}}>Manage documents</button></td>{isManager&&<td><select value={x.agent||""} onChange={e=>void assign(x.id,e.target.value)}><option value="">Unassigned</option>{agents.filter(a=>a.is_active).map(a=><option key={a.id} value={a.id}>{a.first_name} {a.last_name} · {a.email}</option>)}</select></td>}</tr>)}</tbody></table></div>{loading?<Empty text="Loading applications…"/>:items.length===0?<Empty text="No applications are assigned to your workspace."/>:null}</div>
+    {selected&&<section className="panel doc-panel"><div className="panel-head"><div><h3>Documents · VA-{String(selected.id).padStart(6,"0")}</h3><p>Upload the documents required for this visa application.</p></div><button className="icon-btn" onClick={()=>setSelected(null)}><X/></button></div>
+      {requiredDocs.length>0?<div className="doc-checklist">{requiredDocs.map(doc=><span key={doc}><FileCheck2 size={14}/>{doc}</span>)}</div>:<p className="muted">No required document list is available for this visa type yet.</p>}
+      <form onSubmit={uploadDocument} className="upload-form"><label>Document type<select required value={documentType} onChange={e=>setDocumentType(e.target.value)}><option value="">Select document type</option>{requiredDocs.map(doc=><option key={doc} value={doc}>{doc}</option>)}</select></label><label>Choose file<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setDocumentFile(e.target.files?.[0]||null)} required/></label><button className="primary" disabled={uploading||!documentType||!documentFile}>{uploading?"Uploading…":"Upload document"}</button></form>
+      {selected.document_validation_errors&&<div className="doc-errors"><b>Validation feedback</b><pre>{JSON.stringify(selected.document_validation_errors,null,2)}</pre></div>}
+    </section>}
+  </>;
 }
 
 function HotelsPage() {

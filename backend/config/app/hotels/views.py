@@ -29,35 +29,6 @@ from .permissions import IsAdminUserType
 from app.services.helper_function import _convert_amount, _get_user_currency, _to_decimal, _quantize_amount
 from app.hotels.helper_function import _calculate_hotel_total, _load_hotel_and_dates, _parse_date
 
-@method_decorator(
-    name="list",
-    decorator=swagger_auto_schema(operation_description="List available hotels. Endpoint: /api/hotels/",
-                                  manual_parameters=[
-                                 openapi.Parameter(
-                                     'city', openapi.IN_QUERY, description="Filter hotels by city", type=openapi.TYPE_STRING
-                                 ),
-                                 openapi.Parameter(
-                                     'check_in', openapi.IN_QUERY, description="Filter hotels available for check-in date (YYYY-MM-DD)", type=openapi.TYPE_STRING
-                                 ),
-                                 openapi.Parameter(
-                                     'check_out', openapi.IN_QUERY, description="Filter hotels available for check-out date (YYYY-MM-DD)", type=openapi.TYPE_STRING
-                                 ),
-                                 openapi.Parameter(
-                                     'guests', openapi.IN_QUERY, description="Filter hotels that can accommodate the specified number of guests", type=openapi.TYPE_INTEGER
-                                 ),
-                             ]
-    )
-)
-@method_decorator(
-    name="retrieve",
-    decorator=swagger_auto_schema(operation_description="Retrieve a hotel by ID. Endpoint: /api/hotels/hotel/{id}/",
-                                  manual_parameters=[
-                                 openapi.Parameter(
-                                     'id', openapi.IN_PATH, description="The ID of the hotel to retrieve", type=openapi.TYPE_INTEGER
-                                 ),
-                             ]
-    )
-)
 class HotelAvailabilityView(APIView):
     """Return hotel inventory after accounting for overlapping active reservations."""
     permission_classes = [IsAuthenticated]
@@ -93,6 +64,7 @@ class HotelAvailabilityView(APIView):
         for hotel in hotels.order_by("city", "hotel_name"):
             active_reservations = HotelReservation.objects.filter(
                 booking__external_service_id=str(hotel.id),
+                booking__status__in=["pending", "confirmed"],
                 check_in__lt=check_out,
                 check_out__gt=check_in,
             ).filter(
@@ -109,6 +81,36 @@ class HotelAvailabilityView(APIView):
         return Response(results)
 
 
+
+@method_decorator(
+    name="list",
+    decorator=swagger_auto_schema(operation_description="List available hotels. Endpoint: /api/hotels/",
+                                  manual_parameters=[
+                                 openapi.Parameter(
+                                     'city', openapi.IN_QUERY, description="Filter hotels by city", type=openapi.TYPE_STRING
+                                 ),
+                                 openapi.Parameter(
+                                     'check_in', openapi.IN_QUERY, description="Filter hotels available for check-in date (YYYY-MM-DD)", type=openapi.TYPE_STRING
+                                 ),
+                                 openapi.Parameter(
+                                     'check_out', openapi.IN_QUERY, description="Filter hotels available for check-out date (YYYY-MM-DD)", type=openapi.TYPE_STRING
+                                 ),
+                                 openapi.Parameter(
+                                     'guests', openapi.IN_QUERY, description="Filter hotels that can accommodate the specified number of guests", type=openapi.TYPE_INTEGER
+                                 ),
+                             ]
+    )
+)
+@method_decorator(
+    name="retrieve",
+    decorator=swagger_auto_schema(operation_description="Retrieve a hotel by ID. Endpoint: /api/hotels/hotel/{id}/",
+                                  manual_parameters=[
+                                 openapi.Parameter(
+                                     'id', openapi.IN_PATH, description="The ID of the hotel to retrieve", type=openapi.TYPE_INTEGER
+                                 ),
+                             ]
+    )
+)
 class HotelViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet for listing and retrieving hotels. Both regular users and admin users can access this viewset, but only read operations are allowed.
     Expected URL for listing hotels: /hotels/

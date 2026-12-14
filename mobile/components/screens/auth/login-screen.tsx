@@ -43,9 +43,6 @@ export function LoginScreen() {
           <Ionicons name="lock-closed-outline" size={17} color="#9CA3AF" />
           <TextInput value={password} onChangeText={setPassword} placeholder="Enter your password" secureTextEntry className="flex-1 px-3 py-3 text-sm" />
         </View>
-        <PressableOpacity className="mt-3 self-end">
-          <Text className="text-xs font-semibold text-[#F3293D]">Forgot Password?</Text>
-        </PressableOpacity>
         <PressableOpacity onPress={handleLogin} disabled={loginMutation.isPending} className="mt-6 items-center rounded-xl bg-[#F3293D] py-4">
           {loginMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text className="text-sm font-bold text-white">Login</Text>}
         </PressableOpacity>
