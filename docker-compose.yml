@@ -2,15 +2,15 @@ services:
   database:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: \${DATABASE_NAME:-airflourish}
-      POSTGRES_USER: \${DATABASE_USER:-postgres}
-      POSTGRES_PASSWORD: \${DATABASE_PASSWORD:-postgres}
+      POSTGRES_DB: ${DATABASE_NAME:-airflourish}
+      POSTGRES_USER: ${DATABASE_USER:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
     ports:
-      - "\${DATABASE_PORT:-5432}:5432"
+      - "${DATABASE_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \${DATABASE_USER:-postgres} -d \${DATABASE_NAME:-airflourish}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-postgres} -d ${DATABASE_NAME:-airflourish}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -31,10 +31,10 @@ services:
       dockerfile: Dockerfile
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.dev
-      SECRET_KEY: \${SECRET_KEY:-local-development-only-change-me}
-      DATABASE_NAME: \${DATABASE_NAME:-airflourish}
-      DATABASE_USER: \${DATABASE_USER:-postgres}
-      DATABASE_PASSWORD: \${DATABASE_PASSWORD:-postgres}
+      SECRET_KEY: ${SECRET_KEY:-local-development-only-change-me}
+      DATABASE_NAME: ${DATABASE_NAME:-airflourish}
+      DATABASE_USER: ${DATABASE_USER:-postgres}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-postgres}
       DATABASE_HOST: database
       DATABASE_PORT: "5432"
       REDIS_URL: redis://redis:6379/0
