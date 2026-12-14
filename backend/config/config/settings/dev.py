@@ -1,7 +1,7 @@
 from .base import *
 
 DEBUG = True
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", '.ngrok-free.app']
+ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost,.ngrok-free.app,backend").split(",")
 
 CORS_ALLOW_ALL_ORIGINS = True
 
