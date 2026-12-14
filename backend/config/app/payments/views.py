@@ -120,6 +120,21 @@ class PaymentViewSet(viewsets.ModelViewSet):
             return Payment.objects.filter(booking__assigned_agent=user)
         return Payment.objects.filter(booking__user=user)
 
+    def update(self, request, *args, **kwargs):
+        return Response(
+            {"detail": "Payment records are immutable. Use the manager refund action when eligible."},
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+    def partial_update(self, request, *args, **kwargs):
+        return self.update(request, *args, **kwargs)
+
+    def destroy(self, request, *args, **kwargs):
+        return Response(
+            {"detail": "Payment records cannot be deleted."},
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
     @action(
         detail=True,
         methods=["post"],

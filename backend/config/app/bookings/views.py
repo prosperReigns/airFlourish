@@ -65,6 +65,12 @@ class BookingViewSet(viewsets.ModelViewSet):
         serializer.save()
         return Response(serializer.data)
 
+    def destroy(self, request, *args, **kwargs):
+        return Response(
+            {"detail": "Bookings cannot be deleted. Update their status instead."},
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
     @action(
         detail=True,
         methods=["post"],
