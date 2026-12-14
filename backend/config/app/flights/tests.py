@@ -1340,6 +1340,7 @@ class FullFlightBookingFlowTest(APITestCase):
                 "city": "Lagos",
                 "name": "Murtala Muhammed International Airport",
                 "country": "Nigeria",
+                "scheduled_service": True,
             },
         )
 
