@@ -44,7 +44,13 @@ class VisaApplicationViewSet(APIResponseMixin, UserFilteredQuerysetMixin, viewse
     serializer_class = VisaApplicationSerializer
     permission_classes = [IsAuthenticated, UserTypePermission(['admin', 'agent'])]
 
-# get_queryset handled by UserFilteredQuerysetMixin (customize if needed)
+    def get_queryset(self):
+        user = self.request.user
+        if getattr(user, "user_type", None) == "admin":
+            return self.queryset
+        if getattr(user, "user_type", None) == "agent":
+            return self.queryset.filter(agent=user)
+        return self.queryset.filter(user=user)
 
     def _is_admin(self, user):
         return getattr(user, "user_type", None) == "admin"

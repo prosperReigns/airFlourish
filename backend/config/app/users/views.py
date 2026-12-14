@@ -20,6 +20,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .throttles import IPRateThrottle
 from app.security.throttles import LoginThrottle
 from .authentication import BLACKLIST_PREFIX
+from .permissions import IsAdminUserType
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
@@ -269,3 +270,89 @@ class LogoutView(APIView):
                 )
 
         return Response({"detail": "Logout successful"}, status=200)
+
+
+class AgentManagementView(APIView):
+    """Platform-manager-only agent directory and account creation."""
+    permission_classes = [IsAuthenticated, IsAdminUserType]
+
+    def get(self, request):
+        agents = User.objects.filter(user_type="agent").order_by("first_name", "last_name", "email")
+        return Response([
+            {
+                "id": agent.id,
+                "email": agent.email,
+                "first_name": agent.first_name,
+                "last_name": agent.last_name,
+                "phone_number": agent.phone_number,
+                "country": str(agent.country),
+                "is_active": agent.is_active,
+                "date_joined": agent.date_joined,
+            }
+            for agent in agents
+        ])
+
+    def post(self, request):
+        data = request.data
+        email = (data.get("email") or "").strip().lower()
+        password = data.get("password") or ""
+        country = (data.get("country") or "").strip().upper()
+        if not email or not password or len(password) < 8 or len(country) != 2:
+            return Response(
+                {"detail": "Valid email, country code and a password of at least 8 characters are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if User.objects.filter(email__iexact=email).exists():
+            return Response({"detail": "An account with this email already exists."}, status=status.HTTP_400_BAD_REQUEST)
+        agent = User.objects.create_user(
+            email=email,
+            password=password,
+            user_type="agent",
+            country=country,
+            first_name=(data.get("first_name") or "").strip(),
+            last_name=(data.get("last_name") or "").strip(),
+            phone_number=(data.get("phone_number") or "").strip() or None,
+            is_active=True,
+        )
+        return Response({
+            "id": agent.id,
+            "email": agent.email,
+            "first_name": agent.first_name,
+            "last_name": agent.last_name,
+            "phone_number": agent.phone_number,
+            "country": str(agent.country),
+            "is_active": agent.is_active,
+        }, status=status.HTTP_201_CREATED)
+
+
+class AgentDetailView(APIView):
+    """Platform-manager-only agent activation and profile maintenance."""
+    permission_classes = [IsAuthenticated, IsAdminUserType]
+
+    def patch(self, request, pk):
+        agent = User.objects.filter(pk=pk, user_type="agent").first()
+        if not agent:
+            return Response({"detail": "Agent not found."}, status=status.HTTP_404_NOT_FOUND)
+        allowed = {"first_name", "last_name", "phone_number", "is_active"}
+        if not set(request.data.keys()).issubset(allowed):
+            return Response({"detail": "Unsupported agent fields."}, status=status.HTTP_400_BAD_REQUEST)
+        for field in allowed.intersection(request.data.keys()):
+            setattr(agent, field, request.data[field])
+        agent.save(update_fields=list(allowed.intersection(request.data.keys())))
+        return Response({
+            "id": agent.id,
+            "email": agent.email,
+            "first_name": agent.first_name,
+            "last_name": agent.last_name,
+            "phone_number": agent.phone_number,
+            "country": str(agent.country),
+            "is_active": agent.is_active,
+        })
+
+    def delete(self, request, pk):
+        agent = User.objects.filter(pk=pk, user_type="agent").first()
+        if not agent:
+            return Response({"detail": "Agent not found."}, status=status.HTTP_404_NOT_FOUND)
+        agent.is_active = False
+        agent.save(update_fields=["is_active"])
+        return Response(status=status.HTTP_204_NO_CONTENT)

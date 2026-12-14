@@ -191,9 +191,16 @@ class HotelReservationViewSet(ExceptionHandlerMixin, UserFilteredQuerysetMixin, 
 
     queryset = HotelReservation.objects.select_related("booking").all()
     serializer_class = HotelReservationSerializer
-    permission_classes = [IsAuthenticated, UserTypePermission(['admin'])]
+    permission_classes = [IsAuthenticated, UserTypePermission(["admin", "agent"])]
 
-    # get_queryset handled by UserFilteredQuerysetMixin
+    def get_queryset(self):
+        user = self.request.user
+        queryset = HotelReservation.objects.select_related("booking", "user")
+        if getattr(user, "user_type", None) == "admin":
+            return queryset
+        if getattr(user, "user_type", None) == "agent":
+            return queryset.filter(booking__assigned_agent=user)
+        return queryset.filter(user=user)
 
     def _prepare_pricing(self, request, total_price, base_currency):
         amount = to_decimal(total_price)

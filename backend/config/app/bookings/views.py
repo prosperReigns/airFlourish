@@ -6,7 +6,6 @@ from .models import Booking
 from .serializers import BookingSerializer
 import uuid
 from app.services.amadeus import AmadeusService
-from app.flights.models import Airport
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from app.services.booking_engine import BookingEngine
@@ -16,26 +15,65 @@ from drf_yasg import openapi
 from app.core.pagination import DefaultPagination
 
 class BookingViewSet(viewsets.ModelViewSet):
-   
     queryset = Booking.objects.all()
     serializer_class = BookingSerializer
     permission_classes = [permissions.IsAuthenticated]
 
-    #/bookings/ - list and create bookings
-    #/bookings/<booking_id>/ - retrieve, update, delete a booking
     def get_queryset(self):
-        if getattr(self, False):
+        if getattr(self, "swagger_fake_view", False):
             return Booking.objects.none()
         user = self.request.user
-
-        #admin sees all bookings
+        queryset = Booking.objects.select_related("user", "assigned_agent")
         if getattr(user, "user_type", None) == "admin":
-            return Booking.objects.all()
+            return queryset
+        if getattr(user, "user_type", None) == "agent":
+            return queryset.filter(assigned_agent=user)
+        return queryset.filter(user=user)
 
-        # Regular users only see their own bookings
-        return Booking.objects.filter(user=user)
+    def perform_create(self, serializer):
+        reference = str(uuid.uuid4()).replace("-", "")[:12].upper()
+        serializer.save(user=self.request.user, reference_code=reference)
 
-    #/booking/create/ - create a new booking
+    def partial_update(self, request, *args, **kwargs):
+        booking = self.get_object()
+        is_admin = getattr(request.user, "user_type", None) == "admin"
+        is_assigned_agent = (
+            getattr(request.user, "user_type", None) == "agent"
+            and booking.assigned_agent_id == request.user.id
+        )
+        if not (is_admin or is_assigned_agent):
+            return Response({"detail": "You cannot update this booking."}, status=status.HTTP_403_FORBIDDEN)
+        if not set(request.data.keys()).issubset({"status"}):
+            return Response({"detail": "Only booking status can be updated here."}, status=status.HTTP_400_BAD_REQUEST)
+        serializer = self.get_serializer(booking, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def update(self, request, *args, **kwargs):
+        return Response({"detail": "Use PATCH to update booking status."}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="assign-agent",
+        permission_classes=[permissions.IsAuthenticated, IsAdminUserType],
+    )
+    def assign_agent(self, request, pk=None):
+        booking = self.get_object()
+        agent_id = request.data.get("agent_id")
+        if not agent_id:
+            return Response({"detail": "agent_id is required."}, status=status.HTTP_400_BAD_REQUEST)
+        User = get_user_model()
+        agent = User.objects.filter(pk=agent_id, user_type="agent", is_active=True).first()
+        if not agent:
+            return Response({"detail": "Active agent not found."}, status=status.HTTP_404_NOT_FOUND)
+        booking.assigned_agent = agent
+        booking.save(update_fields=["assigned_agent", "updated_at"])
+        return Response(self.get_serializer(booking).data)
+
+
+#/booking/create/ - create a new booking
     def perform_create(self, serializer):
         # Generate unique reference code and assign user
         reference = str(uuid.uuid4()).replace("-", "")[:12].upper()
@@ -61,19 +99,13 @@ class BookingCreateView(APIView):
 class FlightSearchView(APIView):
  
     def get(self, request):
-        origin = (request.query_params.get("origin") or "").strip().upper()
-        destination = (request.query_params.get("destination") or "").strip().upper()
+        origin = request.query_params.get('origin')
+        destination = request.query_params.get('destination')
         departure_date = request.query_params.get('departure_date')
         return_date = request.query_params.get('return_date')
         if not origin or not destination or not departure_date:
             return Response(
                 {"error": "origin, destination and departure_date are required"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        valid_codes = set(Airport.objects.filter(code__in=[origin, destination]).values_list("code", flat=True))
-        if origin not in valid_codes or destination not in valid_codes:
-            return Response(
-                {"error": "Select valid airports from the airport search results and send their IATA codes."},
                 status=status.HTTP_400_BAD_REQUEST
             )
         flights = AmadeusService.search_flights(origin, destination, departure_date, return_date)

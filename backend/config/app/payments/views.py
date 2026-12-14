@@ -116,7 +116,41 @@ class PaymentViewSet(viewsets.ModelViewSet):
     
         if getattr(user, "user_type", None) == "admin":
             return Payment.objects.all()
+        if getattr(user, "user_type", None) == "agent":
+            return Payment.objects.filter(booking__assigned_agent=user)
         return Payment.objects.filter(booking__user=user)
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="refund",
+        permission_classes=[IsAuthenticated, IsAdminUserType],
+    )
+    def refund(self, request, pk=None):
+        payment = self.get_object()
+        if payment.status == "refunded":
+            return Response({"detail": "This payment has already been refunded."}, status=400)
+        if payment.status != "succeeded":
+            return Response({"detail": "Only successful payments can be refunded."}, status=400)
+        if not payment.flutterwave_charge_id:
+            return Response({"detail": "The verified Flutterwave transaction ID is missing."}, status=400)
+
+        provider_response = FlutterwaveService().refund_payment(payment.flutterwave_charge_id)
+        if not isinstance(provider_response, dict) or provider_response.get("status") != "success":
+            return Response(
+                {"detail": "Flutterwave did not confirm the refund.", "provider_response": provider_response},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        raw_response = dict(payment.raw_response or {})
+        raw_response["refund"] = provider_response
+        payment.raw_response = raw_response
+        payment.status = "refunded"
+        payment.save(update_fields=["raw_response", "status", "updated_at"])
+        return Response({
+            "message": "Refund request accepted by Flutterwave.",
+            "payment": PaymentSerializer(payment).data,
+        })
 
     @action(detail=False, methods=["post"], url_path="replay", permission_classes=[IsAuthenticated, IsAdminUserType])
     @swagger_auto_schema(
