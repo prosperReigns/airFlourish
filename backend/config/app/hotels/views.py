@@ -1,6 +1,7 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.conf import settings
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -57,6 +58,57 @@ from app.hotels.helper_function import _calculate_hotel_total, _load_hotel_and_d
                              ]
     )
 )
+class HotelAvailabilityView(APIView):
+    """Return hotel inventory after accounting for overlapping active reservations."""
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [HotelSearchThrottle]
+
+    def get(self, request):
+        check_in_raw = (request.query_params.get("check_in") or "").strip()
+        check_out_raw = (request.query_params.get("check_out") or "").strip()
+        city = (request.query_params.get("city") or "").strip()
+        guests_raw = request.query_params.get("guests", "1")
+
+        try:
+            check_in = date.fromisoformat(check_in_raw)
+            check_out = date.fromisoformat(check_out_raw)
+            guests = int(guests_raw)
+        except (TypeError, ValueError):
+            return Response(
+                {"detail": "Provide check_in and check_out as YYYY-MM-DD and guests as a positive integer."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if check_out <= check_in or guests < 1:
+            return Response(
+                {"detail": "Check-out must be after check-in and guests must be at least one."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        hotels = Hotel.objects.all()
+        if city:
+            hotels = hotels.filter(city__icontains=city)
+
+        now = timezone.now()
+        results = []
+        for hotel in hotels.order_by("city", "hotel_name"):
+            active_reservations = HotelReservation.objects.filter(
+                booking__external_service_id=str(hotel.id),
+                check_in__lt=check_out,
+                check_out__gt=check_in,
+            ).filter(
+                Q(status="confirmed")
+                | Q(status="pending", hold_expires_at__gt=now)
+            )
+            available_rooms = max(hotel.available_rooms - active_reservations.count(), 0)
+            item = dict(HotelSerializer(hotel).data)
+            item["available_rooms"] = available_rooms
+            item["is_available"] = available_rooms > 0
+            item["requested_guests"] = guests
+            results.append(item)
+
+        return Response(results)
+
+
 class HotelViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet for listing and retrieving hotels. Both regular users and admin users can access this viewset, but only read operations are allowed.
     Expected URL for listing hotels: /hotels/

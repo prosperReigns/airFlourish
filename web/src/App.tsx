@@ -16,7 +16,7 @@ type Booking = {
 type Agent = { id: number; email: string; first_name: string; last_name: string; is_active: boolean; country: string; phone_number?: string };
 type Payment = { id: string; tx_ref: string; amount: string; currency: string; status: string; payment_method: string; flutterwave_charge_id?: string; booking: number };
 type Application = { id: number; status: string; user: number; agent?: number; created_at: string; visa_type?: { name?: string } };
-type Hotel = { id: number; hotel_name: string; city: string; country: string; available_rooms: number; price_per_night: string; currency: string };
+type Hotel = { id: number; hotel_name: string; city: string; country: string; available_rooms: number; is_available?: boolean; price_per_night: string; currency: string };
 type Reservation = { id: number; hotel_name: string; status: string; check_in: string; check_out: string; guests: number; user: number };
 
 function Protected({ children }: { children: ReactNode }) {
@@ -162,11 +162,36 @@ function ApplicationsPage({isManager}:{isManager:boolean}) {
 }
 
 function HotelsPage() {
-  const [hotels,setHotels]=useState<Hotel[]>([]),[reservations,setReservations]=useState<Reservation[]>([]),[query,setQuery]=useState(""),[loading,setLoading]=useState(true),[error,setError]=useState("");
-  async function load(){setLoading(true);try{const [h,r]=await Promise.all([api.get("hotels/hotels/"),api.get("hotels/reservations/")]);setHotels(unwrapList<Hotel>(h.data));setReservations(unwrapList<Reservation>(r.data));}catch(e){setError(errorMessage(e));}finally{setLoading(false);}}
+  const [hotels,setHotels]=useState<Hotel[]>([]),[reservations,setReservations]=useState<Reservation[]>([]),[query,setQuery]=useState(""),[checkIn,setCheckIn]=useState(""),[checkOut,setCheckOut]=useState(""),[guests,setGuests]=useState("1"),[loading,setLoading]=useState(false),[error,setError]=useState("");
+  async function load(){
+    setLoading(true);setError("");
+    try{
+      const hotelRequest = checkIn && checkOut
+        ? api.get("hotels/availability/",{params:{city:query,check_in:checkIn,check_out:checkOut,guests:Number(guests)||1}})
+        : api.get("hotels/hotels/",{params:{city:query}});
+      const [h,r]=await Promise.all([hotelRequest,api.get("hotels/reservations/")]);
+      setHotels(unwrapList<Hotel>(h.data));setReservations(unwrapList<Reservation>(r.data));
+    }catch(e){setError(errorMessage(e));}
+    finally{setLoading(false);}
+  }
   useEffect(()=>{void load();},[]);
   const visible=hotels.filter(h=>[h.hotel_name,h.city,h.country].join(" ").toLowerCase().includes(query.toLowerCase()));
-  return <><PageHeading eyebrow="ACCOMMODATION" title="Hotels & stays" description="Search the hotel catalogue and monitor reservations handled by your team."/><div className="panel table-panel"><div className="panel-head"><div><h3>Hotel catalogue</h3><p>{hotels.length} properties available in the catalogue</p></div><button className="secondary" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></div><div className="searchbox wide"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search hotel, city or country…"/></div>{error&&<div className="alert error">{error}</div>}<div className="hotel-grid">{visible.slice(0,12).map(h=><article className="hotel-card" key={h.id}><div className="hotel-placeholder"><BedDouble size={27}/></div><div><b>{h.hotel_name}</b><span>{h.city}, {String(h.country)}</span><small>{h.available_rooms} rooms listed</small></div><strong>{h.currency} {h.price_per_night||"Contact for price"} <small>/ night</small></strong></article>)}</div>{loading&&<Empty text="Loading hotel catalogue…"/>}{!loading&&visible.length===0&&<Empty text="No matching hotels found."/>}</div><section className="panel table-panel section-gap"><div className="panel-head"><div><h3>Recent reservations</h3><p>Hotel stays visible to your role</p></div></div><div className="table-scroll"><table><thead><tr><th>Hotel</th><th>Traveller</th><th>Check in</th><th>Check out</th><th>Guests</th><th>Status</th></tr></thead><tbody>{reservations.map(r=><tr key={r.id}><td><b>{r.hotel_name}</b></td><td>#{r.user}</td><td>{r.check_in}</td><td>{r.check_out}</td><td>{r.guests}</td><td><Status value={r.status}/></td></tr>)}</tbody></table></div>{!loading&&reservations.length===0&&<Empty text="No hotel reservations are assigned to your workspace."/>}</section></>;
+  return <><PageHeading eyebrow="ACCOMMODATION" title="Hotels & stays" description="Check room availability and monitor reservations handled by your team."/>
+    <div className="panel table-panel">
+      <div className="panel-head"><div><h3>Search hotel availability</h3><p>Availability is calculated against active reservations for your selected dates.</p></div><button className="secondary" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></div>
+      <div className="form-grid hotel-search-grid">
+        <label>City or destination<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="e.g. Lagos"/></label>
+        <label>Check-in<input type="date" value={checkIn} onChange={e=>setCheckIn(e.target.value)}/></label>
+        <label>Check-out<input type="date" value={checkOut} onChange={e=>setCheckOut(e.target.value)}/></label>
+        <label>Guests<input type="number" min="1" value={guests} onChange={e=>setGuests(e.target.value)}/></label>
+      </div>
+      <div className="form-actions"><button className="primary" onClick={()=>void load()}><Search size={15}/> Check availability</button></div>
+      {error&&<div className="alert error">{error}</div>}
+      <div className="hotel-grid">{visible.slice(0,12).map(h=><article className="hotel-card" key={h.id}><div className="hotel-placeholder"><BedDouble size={27}/></div><div><b>{h.hotel_name}</b><span>{h.city}, {String(h.country)}</span><small>{h.available_rooms} rooms available</small></div><strong>{h.currency} {h.price_per_night||"Contact for price"} <small>/ night</small></strong><span className={h.is_available===false?"status status-cancelled":"status status-confirmed"}>{h.is_available===false?"No vacancy":"Available"}</span></article>)}</div>
+      {loading&&<Empty text="Checking hotel availability…"/>}{!loading&&visible.length===0&&<Empty text="No matching hotels found."/>}
+    </div>
+    <section className="panel table-panel section-gap"><div className="panel-head"><div><h3>Recent reservations</h3><p>Hotel stays visible to your role</p></div></div><div className="table-scroll"><table><thead><tr><th>Hotel</th><th>Traveller</th><th>Check in</th><th>Check out</th><th>Guests</th><th>Status</th></tr></thead><tbody>{reservations.map(r=><tr key={r.id}><td><b>{r.hotel_name}</b></td><td>#{r.user}</td><td>{r.check_in}</td><td>{r.check_out}</td><td>{r.guests}</td><td><Status value={r.status}/></td></tr>)}</tbody></table></div>{!loading&&reservations.length===0&&<Empty text="No hotel reservations are assigned to your workspace."/>}</section>
+  </>;
 }
 
 function PaymentsPage({isManager}:{isManager:boolean}) {

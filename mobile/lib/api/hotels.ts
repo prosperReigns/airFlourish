@@ -6,6 +6,8 @@ export type Hotel = {
   price_per_night?: number;
   currency?: string;
   city: string;
+  available_rooms?: number;
+  is_available?: boolean;
 };
 
 export type HotelDetail = Hotel & {
@@ -17,7 +19,7 @@ export const listHotelsRequest = async (params: {
   checkIn: string;
   checkOut: string;
 }) => {
-  const response = await apiClient.get<Hotel[]>("hotels/hotels/", {
+  const response = await apiClient.get<Hotel[]>("hotels/availability/", {
     params: {
       city: params.city,
       check_in: params.checkIn,
