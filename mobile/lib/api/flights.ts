@@ -15,7 +15,10 @@ export const searchFlightsRequest = async (params: {
     },
   });
 
-  return response.data as any[];
+  const payload = response.data;
+  if (Array.isArray(payload)) return payload as any[];
+  if (Array.isArray(payload?.results)) return payload.results as any[];
+  return [];
 };
 
 export const secureBookFlightRequest = async (payload: {
