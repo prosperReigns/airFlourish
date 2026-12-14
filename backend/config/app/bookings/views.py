@@ -6,6 +6,7 @@ from .models import Booking
 from .serializers import BookingSerializer
 import uuid
 from app.services.amadeus import AmadeusService
+from app.flights.models import Airport
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from app.services.booking_engine import BookingEngine
@@ -60,13 +61,19 @@ class BookingCreateView(APIView):
 class FlightSearchView(APIView):
  
     def get(self, request):
-        origin = request.query_params.get('origin')
-        destination = request.query_params.get('destination')
+        origin = (request.query_params.get("origin") or "").strip().upper()
+        destination = (request.query_params.get("destination") or "").strip().upper()
         departure_date = request.query_params.get('departure_date')
         return_date = request.query_params.get('return_date')
         if not origin or not destination or not departure_date:
             return Response(
                 {"error": "origin, destination and departure_date are required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        valid_codes = set(Airport.objects.filter(code__in=[origin, destination]).values_list("code", flat=True))
+        if origin not in valid_codes or destination not in valid_codes:
+            return Response(
+                {"error": "Select valid airports from the airport search results and send their IATA codes."},
                 status=status.HTTP_400_BAD_REQUEST
             )
         flights = AmadeusService.search_flights(origin, destination, departure_date, return_date)

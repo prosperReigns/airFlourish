@@ -23,8 +23,8 @@ from app.transactions.services import (
     mark_transaction_failed,
     mark_transaction_success,
 )
-from .models import Airport, FlightBooking
-from .serializers import AirportSearchSerializer, AirportSerializer, FlightBookingSerializer
+from .models import Airport, Country, FlightBooking
+from .serializers import AirportSearchSerializer, AirportSerializer, CountrySerializer, FlightBookingSerializer
 from app.services.flight_transformer import simplify_flight_offers
 from app.services.amadeus_transformer import _extract_flight_details
 from app.services.helper_function import _convert_amount, _get_user_currency,_quantize_amount,_to_decimal
@@ -435,15 +435,23 @@ class FlightSearchView(APIView):
         },
     )
     def get(self, request):
-        origin = request.GET.get("origin")  # e.g. LOS
-        destination = request.GET.get("destination")  # e.g. LHR
-        departure_date = request.GET.get("departure_date")
+        origin = (request.query_params.get("origin") or "").strip().upper()
+        destination = (request.query_params.get("destination") or "").strip().upper()
+        departure_date = request.query_params.get("departure_date")
         return_date = request.GET.get("return_date")
 
         if not origin or not destination or not departure_date:
             return Response(
-                {"error": "origin, destination, departure_date required"},
-                status=400
+                {"error": "origin, destination and departure_date are required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        valid_codes = set(
+            Airport.objects.filter(code__in=[origin, destination]).values_list("code", flat=True)
+        )
+        if origin not in valid_codes or destination not in valid_codes:
+            return Response(
+                {"error": "Choose airports from the airport search results. The API requires IATA codes."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         flights = AmadeusService.search_flights(
@@ -504,6 +512,17 @@ class FlightSearchView(APIView):
         return Response(simplified)
 
 
+class CountryListView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        query = (request.query_params.get("q") or "").strip()
+        queryset = Country.objects.all()
+        if query:
+            queryset = queryset.filter(Q(name__icontains=query) | Q(code__icontains=query))
+        return Response(CountrySerializer(queryset[:250], many=True).data)
+
+
 class AirportSearchView(APIView):
     permission_classes = [AllowAny]
 
@@ -512,34 +531,26 @@ class AirportSearchView(APIView):
         if len(query) < 2:
             return Response([])
 
-        search_term = query
-        normalized_query = search_term.lower()
-        cache_key = f"airport_search:{normalized_query}"
+        cache_key = f"airport_search:v2:{query.casefold()}"
         cached = cache.get(cache_key)
         if cached is not None:
             return Response(cached)
 
-        queryset = (
-            Airport.objects.only("code", "city", "name").filter(
-                Q(city__icontains=search_term)
-                | Q(name__icontains=search_term)
-                | Q(code__icontains=search_term)
+        queryset = Airport.objects.select_related("country_ref").filter(
+            Q(city__icontains=query)
+            | Q(name__icontains=query)
+            | Q(code__icontains=query)
+            | Q(country__icontains=query)
+            | Q(country_ref__name__icontains=query)
+        ).annotate(
+            relevance=Case(
+                When(scheduled_service=True, then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
             )
-            .annotate(
-                relevance=Case(
-                    When(city__icontains=search_term, then=Value(0)),
-                    When(name__icontains=search_term, then=Value(1)),
-                    When(code__icontains=search_term, then=Value(2)),
-                    default=Value(3),
-                    output_field=IntegerField(),
-                )
-            )
-            .order_by("relevance", "city", "name")
-        )
+        ).order_by("relevance", "city", "name")
 
         limit = getattr(settings, "AIRPORT_SEARCH_LIMIT", 20)
-        results = queryset[:limit]
-        data = AirportSearchSerializer(results, many=True).data
-        cache_timeout = getattr(settings, "AIRPORT_SEARCH_CACHE_TTL", 600)
-        cache.set(cache_key, data, timeout=cache_timeout)
+        data = AirportSearchSerializer(queryset[:limit], many=True).data
+        cache.set(cache_key, data, timeout=getattr(settings, "AIRPORT_SEARCH_CACHE_TTL", 600))
         return Response(data)

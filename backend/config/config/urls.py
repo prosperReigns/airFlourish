@@ -17,7 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from app.users.views import CustomTokenObtainPairView
-from app.flights.views import AirportSearchView, AirportViewSet
+from app.flights.views import AirportSearchView, AirportViewSet, CountryListView
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -88,6 +88,7 @@ urlpatterns = [
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 
     path("api/airports/search/", AirportSearchView.as_view(), name="airport-search"),
+    path("api/countries/", CountryListView.as_view(), name="country-list"),
     path("api/", include(router.urls)),
 
     # Swagger documentation
