@@ -15,7 +15,7 @@ from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
 
 from app.bookings.models import Booking
-from app.flights.models import Airport, FlightBooking
+from app.flights.models import Airport, Country, FlightBooking
 from app.flights.serializers import FlightBookingSerializer
 from app.payments.models import Payment
 from app.services.booking_engine import BookingEngine
@@ -632,6 +632,18 @@ class FlightSearchTests(BaseFlightTestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     @patch("app.bookings.views.AmadeusService.search_flights")
+    def test_search_rejects_city_names_instead_of_iata_codes(self):
+        self.client.force_authenticate(self.user)
+        response = self.client.get(
+            FLIGHT_SEARCH_URL,
+            data={
+                "origin": "Lagos",
+                "destination": "London",
+                "departure_date": "2026-05-01",
+            },
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_search_calls_amadeus_and_returns_data(self, mock_search):
         mock_search.return_value = [{"id": "flight-1"}]
         self.client.force_authenticate(self.user)
@@ -1590,11 +1602,13 @@ class ConcurrentPaymentVerificationTest(APITestCase):
 class AirportSearchTests(BaseFlightTestCase):
     def setUp(self):
         super().setUp()
+        nigeria = Country.objects.create(code="NG", name="Nigeria")
         Airport.objects.create(
             code="LOS",
             city="Lagos",
             name="Murtala Muhammed International Airport",
             country="Nigeria",
+            country_ref=nigeria,
             scheduled_service=True,
         )
         Airport.objects.create(
@@ -1627,6 +1641,7 @@ class AirportSearchTests(BaseFlightTestCase):
             "Lagos — Murtala Muhammed International Airport, Nigeria (LOS)",
         )
         self.assertEqual(data[0]["value"], "LOS")
+        self.assertEqual(data[0]["country_code"], "NG")
 
 
 class AirportAdminViewSetTests(BaseFlightTestCase):
